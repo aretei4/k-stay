@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="gap_xs">4dp</dimen>
+    <dimen name="gap_s">8dp</dimen>
+    <dimen name="gap">12dp</dimen>
+    <dimen name="gap_m">16dp</dimen>
+    <dimen name="gap_l">24dp</dimen>
+    <dimen name="card_radius">12dp</dimen>
+    <dimen name="calendar_room_col">52dp</dimen>
+    <dimen name="calendar_day_col">64dp</dimen>
+    <dimen name="calendar_row">48dp</dimen>
+</resources>

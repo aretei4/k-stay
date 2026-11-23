@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">K-Stay</string>
+
+    <!-- bottom nav -->
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_more">More</string>
+
+    <!-- setup -->
+    <string name="setup_welcome">Welcome</string>
+    <string name="setup_step">Step %1$d of 3</string>
+    <string name="setup_owner_title">Create the owner account</string>
+    <string name="setup_owner_sub">The owner can change settings, rooms, users and backups.</string>
+    <string name="your_name">Your name</string>
+    <string name="mobile_number">Mobile number</string>
+    <string name="set_a_pin">Set a PIN</string>
+    <string name="pin_rule">4 to 6 digits. You will use it to open the app and to restore backups.</string>
+    <string name="pin">PIN</string>
+    <string name="confirm_pin">Confirm PIN</string>
+    <string name="pins_match">PINs match</string>
+    <string name="pins_differ">PINs do not match yet</string>
+    <string name="next_hotel_details">Next: hotel details</string>
+    <string name="hotel_details">Hotel details</string>
+    <string name="hotel_details_sub">These show on bills and are used for check-in and check-out times.</string>
+    <string name="hotel_name">Hotel name</string>
+    <string name="address">Address</string>
+    <string name="front_desk_phone">Front desk phone</string>
+    <string name="gstin_optional">GSTIN (optional)</string>
+    <string name="standard_times">Standard times</string>
+    <string name="check_in">Check-in</string>
+    <string name="check_out">Check-out</string>
+    <string name="next_add_rooms">Next: add rooms</string>
+    <string name="add_your_rooms">Add your rooms</string>
+    <string name="add_rooms_sub">Add rooms one by one or as a range. You can change them later in Settings.</string>
+    <string name="add_a_range">Add a range</string>
+    <string name="from_room_no">From room no.</string>
+    <string name="to_room_no">To room no.</string>
+    <string name="room_type">Room type</string>
+    <string name="rate_per_night">Rate / night (₹)</string>
+    <string name="max_guests">Max guests</string>
+    <string name="your_rooms">Your rooms</string>
+    <string name="room_cap_note">The app allows up to 20 rooms. After that, Add is turned off.</string>
+    <string name="finish_setup">Finish setup</string>
+    <string name="room_count">%1$d / 20</string>
+    <string name="add_n_rooms">Add %1$d rooms</string>
+    <string name="add_room">Add room</string>
+    <string name="room_limit_reached">Limit of 20 rooms reached</string>
+
+    <!-- lock -->
+    <string name="enter_pin">Enter your PIN to continue</string>
+    <string name="wrong_pin">Wrong PIN, try again</string>
+    <string name="forgot_pin">Forgot PIN? Restore from backup</string>
+    <string name="delete_digit">Delete</string>
+
+    <!-- dashboard -->
+    <string name="arrivals">Arrivals</string>
+    <string name="departures">Departures</string>
+    <string name="in_house">In-house</string>
+    <string name="free_tonight">Free tonight</string>
+    <string name="free_of_total">%1$d of %2$d</string>
+    <string name="occupancy_tonight">Occupancy tonight</string>
+    <string name="arrivals_today">Arrivals today</string>
+    <string name="departures_today">Departures today</string>
+    <string name="add_booking">Booking</string>
+    <string name="no_arrivals">No arrivals left for today</string>
+    <string name="no_departures">No departures today</string>
+    <string name="nobody_in_house">No guests in-house</string>
+    <string name="first_booking_prompt">No bookings yet. Tap + Booking to add the first one.</string>
+
+    <!-- bookings -->
+    <string name="tab_upcoming">Upcoming</string>
+    <string name="tab_in_house">In-house</string>
+    <string name="tab_past">Past</string>
+    <string name="tab_cancelled">Cancelled</string>
+    <string name="all_sources">All sources</string>
+    <string name="search_hint">Name, mobile, room or OTA ref</string>
+    <string name="nothing_here">Nothing here yet</string>
+    <string name="ota_prepaid">OTA prepaid</string>
+    <string name="paid_in_full">Paid in full</string>
+    <string name="balance_x">Balance %1$s</string>
+    <string name="cancelled_rooms_released">Cancelled · rooms released</string>
+
+    <!-- booking form -->
+    <string name="new_booking">New booking</string>
+    <string name="edit_booking">Edit booking</string>
+    <string name="source">Source</string>
+    <string name="ota_booking_id">%1$s booking ID (required)</string>
+    <string name="stay">Stay</string>
+    <string name="nights_count">%1$d nights</string>
+    <string name="one_night">1 night</string>
+    <string name="free_for_these_dates">Free for these dates (%1$d)</string>
+    <string name="no_rooms_free">No rooms are free for these dates</string>
+    <string name="guest">Guest</string>
+    <string name="guest_name">Name</string>
+    <string name="mobile">Mobile</string>
+    <string name="returning_guest">Returning guest · %1$d earlier stays</string>
+    <string name="total_rupees">Total (₹)</string>
+    <string name="advance_rupees">Advance (₹)</string>
+    <string name="payment_mode">Payment mode</string>
+    <string name="notes">Notes</string>
+    <string name="adults">Adults</string>
+    <string name="children">Children</string>
+    <string name="save_booking">Save booking</string>
+    <string name="duplicate_ota_ref">This OTA booking ID is already saved for that source</string>
+    <string name="rooms_taken">Room %1$s is no longer free for these dates</string>
+
+    <!-- detail -->
+    <string name="booking">Booking</string>
+    <string name="call">Call</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="room">Room</string>
+    <string name="rooms">Rooms</string>
+    <string name="nights">Nights</string>
+    <string name="guests">Guests</string>
+    <string name="id_proof">ID proof</string>
+    <string name="payment">Payment</string>
+    <string name="total">Total</string>
+    <string name="paid">Paid</string>
+    <string name="balance">Balance</string>
+    <string name="cancel_booking">Cancel booking</string>
+    <string name="mark_no_show">Mark no-show</string>
+    <string name="do_check_in">Check in</string>
+    <string name="do_check_out">Check out</string>
+    <string name="view_bill">View bill</string>
+    <string name="edit">Edit</string>
+    <string name="check_in_opens">Check-in opens on %1$s</string>
+    <string name="confirm_cancel_title">Cancel this booking?</string>
+    <string name="confirm_no_show_title">Mark as no-show?</string>
+    <string name="rooms_released_note">Room %1$s will be released for %2$s.</string>
+    <string name="amount_retained">Amount retained (₹)</string>
+    <string name="keep_booking">Keep booking</string>
+
+    <!-- check-in -->
+    <string name="check_in_room">Check in · Room %1$s</string>
+    <string name="id_type">ID type</string>
+    <string name="id_number">ID number</string>
+    <string name="front_photo">ID photo</string>
+    <string name="photo_note">The photo stays on this phone and goes into the encrypted backup.</string>
+    <string name="arrival_time">Arrival time</string>
+    <string name="now_at">Now · %1$s</string>
+    <string name="confirm_check_in">Confirm check-in</string>
+    <string name="retake_photo">Retake photo</string>
+    <string name="take_photo">Take photo</string>
+
+    <!-- check-out -->
+    <string name="check_out_room">Check out · Room %1$s</string>
+    <string name="add_charge_or_discount">+ Add charge or discount</string>
+    <string name="balance_to_collect">Balance to collect</string>
+    <string name="refund_due">Refund due</string>
+    <string name="nothing_to_collect">Nothing to collect</string>
+    <string name="collected_by">Collected by</string>
+    <string name="gst_invoice">GST invoice (uses hotel GSTIN)</string>
+    <string name="bill_pdf">Bill PDF</string>
+    <string name="settle_and_check_out">Settle &amp; check out</string>
+    <string name="charge_label">Label</string>
+    <string name="amount_rupees">Amount (₹)</string>
+    <string name="add">Add</string>
+    <string name="discount">Discount</string>
+    <string name="charge">Charge</string>
+    <string name="share_bill">Share bill</string>
+
+    <!-- calendar -->
+    <string name="calendar">Calendar</string>
+    <string name="calendar_hint">Tap a booking to open it. Tap an empty cell to book that room and date.</string>
+    <string name="this_week">This week</string>
+
+    <!-- reports -->
+    <string name="reports">Reports</string>
+    <string name="occupancy">Occupancy</string>
+    <string name="revenue">Revenue</string>
+    <string name="avg_rate">Avg rate / night</string>
+    <string name="room_nights">Room nights sold</string>
+    <string name="revenue_by_source">Revenue by source</string>
+    <string name="pending_dues">Pending balances</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="commission_line">Commission %1$s%% · %2$s · net %3$s</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="last_30_days">Last 30 days</string>
+    <string name="this_quarter">This quarter</string>
+
+    <!-- settings / more -->
+    <string name="more">More</string>
+    <string name="hotel_profile">Hotel profile</string>
+    <string name="users_and_pin">Users &amp; PIN</string>
+    <string name="sources_and_commission">Booking sources &amp; commission</string>
+    <string name="backup_and_restore">Google Drive backup</string>
+    <string name="about">About</string>
+    <string name="save">Save</string>
+    <string name="done">Done</string>
+    <string name="remove">Remove</string>
+    <string name="commission_pct">Commission %</string>
+    <string name="add_staff_user">Add staff user</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="staff_role_note">Staff can take bookings and run check-in and check-out. Only the owner can change settings, rooms, users and backups.</string>
+    <string name="lock_now">Lock the app</string>
+
+    <!-- backup -->
+    <string name="backup_now">Back up now</string>
+    <string name="auto_backup_daily">Daily auto backup (Wi-Fi or data)</string>
+    <string name="last_backup">Last backup %1$s</string>
+    <string name="never_backed_up">Not backed up yet</string>
+    <string name="restore_from_backup">Restore from a backup</string>
+    <string name="restore">Restore</string>
+    <string name="keep_7_note">The last 7 backups are kept. Restoring replaces all data on this phone and asks for the owner PIN.</string>
+    <string name="export_to_file">Export to file</string>
+    <string name="connect_drive">Connect Google Drive</string>
+    <string name="backup_stale_warning">No backup for more than three days.</string>
+    <string name="restore_confirm">Restore this backup?</string>
+    <string name="restore_warning">%1$s. This replaces all data on this phone.</string>
+    <string name="owner_pin">Owner PIN</string>
+    <string name="restore_done">Restored. Reopen the app to use the restored data.</string>
+    <string name="wrong_pin_for_backup">That PIN does not open this backup</string>
+
+    <!-- disabled -->
+    <string name="app_paused_title">App access is paused</string>
+    <string name="app_paused_body">This app has been disabled by the administrator. Your bookings are safe on this phone.</string>
+    <string name="contact_for_help">Contact for help</string>
+    <string name="support_contact">Support desk · +91 98610 00000</string>
+    <string name="check_again">Check again</string>
+    <string name="back_up_my_data">Back up my data</string>
+    <string name="read_only_banner">Read-only mode — adding and editing are turned off.</string>
+    <string name="still_disabled">Still disabled — contact support</string>
+
+    <!-- common -->
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="search">Search</string>
+    <string name="stay_summary">%1$s · %2$d nights · Room %3$s</string>
+    <string name="guests_line">%1$d adults</string>
+    <string name="guests_line_children">%1$d adults · %2$d children</string>
+    <string name="dashboard_title">Today · %1$s</string>
+    <string name="percent">%1$d%%</string>
+    <string name="whatsapp_message">Hello %1$s, your stay %2$s in room %3$s is confirmed. See you soon.</string>
+    <string name="bill_stay_line">Room %1$s · %2$s to %3$s · %4$d night(s)</string>
+    <string name="about_line">K-Stay %1$s · offline hotel booking manager</string>
+</resources>

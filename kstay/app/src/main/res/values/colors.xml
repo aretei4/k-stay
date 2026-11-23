@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#1B3B6B</color>
+    <color name="navy_dark">#16315A</color>
+    <color name="navy_light">#E8EEF7</color>
+    <color name="accent">#DE7A21</color>
+    <color name="accent_dark">#C2691A</color>
+
+    <color name="bg">#F4F6F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="line">#E6EAF0</color>
+    <color name="line_strong">#D4DAE3</color>
+
+    <color name="ink">#111827</color>
+    <color name="ink_2">#374151</color>
+    <color name="muted">#6B7280</color>
+
+    <color name="green">#0E8A4F</color>
+    <color name="green_bg">#E7F6EE</color>
+    <color name="red">#C62828</color>
+    <color name="red_bg">#FDECEC</color>
+    <color name="purple">#6D28D9</color>
+    <color name="purple_bg">#F1EBFD</color>
+    <color name="blue">#1D4ED8</color>
+    <color name="blue_bg">#E7EEFD</color>
+    <color name="amber">#B45309</color>
+    <color name="amber_bg">#FDF0DC</color>
+    <color name="pink">#BE185D</color>
+    <color name="pink_bg">#FCE7F1</color>
+    <color name="grey_bg">#EEF1F6</color>
+</resources>

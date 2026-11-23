@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/splashFragment">
+
+    <!-- ========== outside the bottom nav ========== -->
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.khaga.mobile.kstay.ui.splash.SplashFragment"
+        android:label="K-Stay"
+        />
+
+    <fragment
+        android:id="@+id/lockFragment"
+        android:name="com.khaga.mobile.kstay.ui.lock.LockFragment"
+        android:label="PIN" />
+
+    <fragment
+        android:id="@+id/appDisabledFragment"
+        android:name="com.khaga.mobile.kstay.ui.disabled.AppDisabledFragment"
+        android:label="App disabled" />
+
+    <fragment
+        android:id="@+id/setupOwnerFragment"
+        android:name="com.khaga.mobile.kstay.ui.setup.SetupOwnerFragment"
+        android:label="Welcome" />
+
+    <fragment
+        android:id="@+id/setupHotelFragment"
+        android:name="com.khaga.mobile.kstay.ui.setup.SetupHotelFragment"
+        android:label="Hotel details" />
+
+    <fragment
+        android:id="@+id/setupRoomsFragment"
+        android:name="com.khaga.mobile.kstay.ui.setup.SetupRoomsFragment"
+        android:label="Rooms" />
+
+    <!-- ========== bottom nav ========== -->
+
+    <fragment
+        android:id="@+id/dashboardFragment"
+        android:name="com.khaga.mobile.kstay.ui.dashboard.DashboardFragment"
+        android:label="@string/nav_dashboard" />
+
+    <fragment
+        android:id="@+id/bookingListFragment"
+        android:name="com.khaga.mobile.kstay.ui.booking.BookingListFragment"
+        android:label="@string/nav_bookings" />
+
+    <fragment
+        android:id="@+id/calendarFragment"
+        android:name="com.khaga.mobile.kstay.ui.calendar.CalendarFragment"
+        android:label="@string/nav_calendar" />
+
+    <fragment
+        android:id="@+id/reportsFragment"
+        android:name="com.khaga.mobile.kstay.ui.reports.ReportsFragment"
+        android:label="@string/nav_reports" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.SettingsFragment"
+        android:label="@string/nav_more" />
+
+    <!-- ========== booking lifecycle ========== -->
+
+    <fragment
+        android:id="@+id/bookingFormFragment"
+        android:name="com.khaga.mobile.kstay.ui.booking.BookingFormFragment"
+        android:label="@string/new_booking">
+        <argument android:name="bookingId" app:argType="long" android:defaultValue="0L" />
+        <argument android:name="roomId" app:argType="long" android:defaultValue="0L" />
+        <argument android:name="checkInDay" app:argType="long" android:defaultValue="-1L" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/bookingDetailFragment"
+        android:name="com.khaga.mobile.kstay.ui.booking.BookingDetailFragment"
+        android:label="@string/booking">
+        <argument android:name="bookingId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/checkInFragment"
+        android:name="com.khaga.mobile.kstay.ui.checkin.CheckInFragment"
+        android:label="@string/do_check_in">
+        <argument android:name="bookingId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/checkOutFragment"
+        android:name="com.khaga.mobile.kstay.ui.checkout.CheckOutFragment"
+        android:label="@string/do_check_out">
+        <argument android:name="bookingId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/billFragment"
+        android:name="com.khaga.mobile.kstay.ui.checkout.BillFragment"
+        android:label="@string/bill_pdf">
+        <argument android:name="bookingId" app:argType="long" />
+    </fragment>
+
+    <!-- ========== settings ========== -->
+
+    <fragment
+        android:id="@+id/hotelProfileFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.HotelProfileFragment"
+        android:label="@string/hotel_profile" />
+
+    <fragment
+        android:id="@+id/roomsFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.RoomsFragment"
+        android:label="@string/your_rooms" />
+
+    <fragment
+        android:id="@+id/usersFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.UsersFragment"
+        android:label="@string/users_and_pin" />
+
+    <fragment
+        android:id="@+id/sourcesFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.SourcesFragment"
+        android:label="@string/sources_and_commission" />
+
+    <fragment
+        android:id="@+id/backupFragment"
+        android:name="com.khaga.mobile.kstay.ui.backup.BackupFragment"
+        android:label="@string/backup_and_restore" />
+</navigation>

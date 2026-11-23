@@ -20,3 +20,15 @@ Thumbs.db
 .env
 .env.local
 *.local
+
+# android / gradle
+.gradle/
+build/
+local.properties
+captures/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+.externalNativeBuild/
