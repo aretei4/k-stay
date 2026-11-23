@@ -30,7 +30,7 @@ export default function Bill() {
             <div>
               <div className="muted">Bill to</div>
               <div style={{ fontWeight: 700, fontSize: 14 }}>{b.guest}</div>
-              <div className="muted">{b.mobile}</div>
+              {b.mobile && <div className="muted">{b.mobile}</div>}
             </div>
             <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
               <div className="muted">{b.gstInvoice ? 'Tax invoice' : 'Bill'} no.</div>
@@ -85,7 +85,7 @@ export default function Bill() {
       <div className="footerbar">
         <div className="btnrow">
           <button className="btn ghost" onClick={() => say('Sent to printer')}>Print</button>
-          <button className="btn primary" onClick={() => say('Shared on WhatsApp to ' + b.mobile)}>
+          <button className="btn primary" onClick={() => say(b.mobile ? 'Shared on WhatsApp to ' + b.mobile : 'Shared on WhatsApp')}>
             <IcChat /> Share on WhatsApp
           </button>
         </div>

@@ -43,7 +43,12 @@ export default function NewBooking() {
   }, 0)
 
   const isOta = source !== 'direct' && source !== 'other'
-  const ready = picked.length > 0 && name.trim() && mobile.trim().length >= 10 && (!isOta || otaRef.trim())
+  // An OTA usually masks the guest's number; the OTA booking ID identifies the
+  // stay instead. A number that is given is still checked either way.
+  const mobileOk = isOta
+    ? (!mobile.trim() || mobile.trim().length >= 10)
+    : mobile.trim().length >= 10
+  const ready = picked.length > 0 && name.trim() && mobileOk && (!isOta || otaRef.trim())
 
   const save = () => {
     const b = addBooking({
@@ -136,7 +141,7 @@ export default function NewBooking() {
         <div className="card card-pad">
           <div className="card-title">Guest</div>
           <div className="grid2">
-            <Field label="Mobile">
+            <Field label={isOta ? 'Mobile (optional)' : 'Mobile'}>
               <input className="input" inputMode="numeric" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="98XXXXXX21" />
             </Field>
             <Field label="Name">

@@ -43,11 +43,13 @@ export default function BookingDetail() {
             {b.otaRef && <span className="hint" style={{ margin: 0 }}>{sourceById(b.source).name} · {b.otaRef}</span>}
           </div>
           <div style={{ fontSize: 20, fontWeight: 700 }}>{b.guest}</div>
-          <div className="row-sub">{b.mobile}</div>
-          <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => say('Calling ' + b.guest)}><IcPhone /> Call</button>
-            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => say('Opening WhatsApp')}><IcChat /> WhatsApp</button>
-          </div>
+          <div className="row-sub">{b.mobile || 'No mobile on file'}</div>
+          {b.mobile && (
+            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+              <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => say('Calling ' + b.guest)}><IcPhone /> Call</button>
+              <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => say('Opening WhatsApp')}><IcChat /> WhatsApp</button>
+            </div>
+          )}
         </div>
 
         <div className="card card-pad">
