@@ -160,6 +160,7 @@
     <string name="retake_photo">Retake photo</string>
     <string name="take_photo">Take photo</string>
     <string name="no_camera_app">No camera app on this phone</string>
+    <string name="scanner_unavailable">Scanner not available — using the camera</string>
     <string name="photo_not_saved">The camera did not return a photo</string>
 
     <!-- check-out -->

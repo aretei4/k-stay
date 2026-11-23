@@ -34,6 +34,7 @@ emulator — the migration test opens a real on-disk database.
 | FR-6 | Availability: only free rooms offered, overlaps blocked | `domain/usecase/CheckAvailability`, `BookingDao.overlapCount` |
 | FR-7 | Confirmed → Checked-in → Checked-out, Cancelled, No-show | `domain/usecase`, `ui/booking/BookingDetailFragment` |
 | FR-8 | Check-in: ID type and number, front and back ID photos, arrival time, guests | `ui/checkin` |
+| FR-8a | ID photos go through the ML Kit document scanner: edge detection, auto-capture, crop | `ui/checkin/CheckInFragment` |
 | FR-9 | Check-out: charges, discount, balance, payment mode, bill PDF | `ui/checkout`, `util/BillPdfGenerator` |
 | FR-10 | Search and filters by name, mobile, OTA ref, source, status | `ui/booking/BookingListFragment`, `BookingDao.search` |
 | FR-11 | Reports: occupancy, revenue by source, commission, dues, ID proofs held, CSV | `ui/reports`, `util/CsvExporter` |
@@ -54,10 +55,19 @@ fallback — the phone holds the only copy of a hotel's data. Schema v2 added
 `guest.id_photo_back_path`; every version since v1 has a migration in
 `data/local/migration/Migrations.kt` and a case in `MigrationTest`.
 
-An ID photo is written straight into app-private storage by the camera app
-through the FileProvider, so it never reaches the shared gallery. Reports lists
-every guest whose photos are still held and deletes the files along with the
-columns, so nothing lingers on disk or in the next backup.
+An ID photo is written straight into app-private storage, so it never reaches
+the shared gallery. Reports lists every guest whose photos are still held and
+deletes the files along with the columns, so nothing lingers on disk or in the
+next backup.
+
+Capture goes through the ML Kit document scanner
+(`play-services-mlkit-document-scanner`), which finds the card's edges, waits
+for a sharp frame and returns a cropped, deskewed page. It brings its own
+camera UI, which is why this app still declares no `CAMERA` permission. Play
+services downloads the scanner module the first time it is used, so a phone
+that has never been online, or has no Play services at all, falls back to
+`ACTION_IMAGE_CAPTURE` with a message saying so — the stay still gets its ID
+proof (NFR-1).
 
 The overlap rule is the half-open interval from the design doc, so the check-out
 day is free for the next arrival:
@@ -95,6 +105,9 @@ v1 database and checks the guest's front photo survives.
   **Export to file** produces the same encrypted zip through the share sheet and
   needs no Google account, so backup is never blocked on this.
 - **Release signing** is not configured; `assembleRelease` produces an unsigned APK.
+- **The document scanner module** is fetched by Play services on first use, which
+  needs one internet connection and Google Play services on the device. Without
+  either, check-in quietly falls back to the plain camera.
 - The backup AES key is derived from the owner PIN plus the hotel id and is kept in
   `EncryptedSharedPreferences` after an unlock, so the nightly job can run without
   anyone typing a PIN. A restore always derives the key from the PIN typed at that

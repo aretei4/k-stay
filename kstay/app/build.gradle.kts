@@ -87,6 +87,12 @@ dependencies {
     // Drive REST v3 is called directly over OkHttp (multipart upload), which keeps
     // the dependency tree small compared with google-api-client-android.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // ML Kit document scanner for ID proofs: edge detection, auto-capture and
+    // crop, with its own camera UI — so the app still asks for no CAMERA
+    // permission. Play services downloads the module on first use, and check-in
+    // falls back to the plain camera when it is not there (NFR-1).
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     implementation("org.json:json:20240303")
 
     testImplementation("junit:junit:4.13.2")

@@ -1,20 +1,28 @@
 package com.khaga.mobile.kstay.ui.checkin
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContentResolver
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ImageView
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.findNavController
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.backup.DbSnapshotter
 import com.khaga.mobile.kstay.data.repository.BookingRepository
@@ -29,11 +37,13 @@ import com.khaga.mobile.kstay.util.Dates
 import com.khaga.mobile.kstay.util.Photos
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -51,6 +61,35 @@ class CheckInFragment : Fragment() {
 
     /** Which side the camera app is photographing right now, and into what file. */
     private var pending: Pair<IdSide, File>? = null
+
+    /**
+     * The ML Kit scanner finds the card's edges, waits for a sharp frame and hands
+     * back a cropped, deskewed page — the camera app's autofocus alone could not do
+     * that. It brings its own camera UI, so this app still asks for no CAMERA
+     * permission, and [captureWithCamera] takes over wherever it cannot run.
+     */
+    private val scanDocument =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            val (side, target) = pending ?: return@registerForActivityResult
+            pending = null
+
+            val page = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
+                ?.pages
+                ?.firstOrNull()
+            if (result.resultCode != Activity.RESULT_OK || page == null) return@registerForActivityResult
+
+            val resolver = requireContext().contentResolver
+            viewLifecycleOwner.lifecycleScope.launch {
+                val copied = withContext(Dispatchers.IO) { copyInto(resolver, page.imageUri, target) }
+                if (copied) {
+                    photos.put(side, target)?.takeIf { it != target }?.delete()
+                    showPhoto(side)
+                } else {
+                    target.delete()
+                    requireView().snack(getString(R.string.photo_not_saved))
+                }
+            }
+        }
 
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val (side, file) = pending ?: return@registerForActivityResult
@@ -147,6 +186,26 @@ class CheckInFragment : Fragment() {
             "id_${bookingId}_${side.suffix}_${System.currentTimeMillis()}.jpg",
         )
         pending = side to target
+
+        GmsDocumentScanning.getClient(SCANNER_OPTIONS)
+            .getStartScanIntent(requireActivity())
+            .addOnSuccessListener { sender ->
+                if (binding == null) return@addOnSuccessListener
+                runCatching { scanDocument.launch(IntentSenderRequest.Builder(sender).build()) }
+                    .onFailure { captureWithCamera(side, target) }
+            }
+            .addOnFailureListener {
+                // No Play services, or the scanner module has never been downloaded
+                // and there is no connection to fetch it. The stay still gets its ID.
+                if (binding == null) return@addOnFailureListener
+                requireView().snack(getString(R.string.scanner_unavailable))
+                captureWithCamera(side, target)
+            }
+    }
+
+    /** The plain camera app, for when the scanner cannot run. */
+    private fun captureWithCamera(side: IdSide, target: File) {
+        pending = side to target
         try {
             takePhoto.launch(
                 FileProvider.getUriForFile(
@@ -160,6 +219,15 @@ class CheckInFragment : Fragment() {
             requireView().snack(getString(R.string.no_camera_app))
         }
     }
+
+    /** The scanner writes to its own cache, so the page is copied before it goes. */
+    private fun copyInto(resolver: ContentResolver, source: Uri, target: File): Boolean =
+        runCatching {
+            resolver.openInputStream(source)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            target.length() > 0
+        }.getOrDefault(false)
 
     /** Throws the photo away here and now; nothing has been written to the guest yet. */
     private fun removePhoto(side: IdSide) {
@@ -233,6 +301,17 @@ class CheckInFragment : Fragment() {
 
         /** Big enough to read an ID number off the slot, small enough to decode fast. */
         private const val SLOT_PX = 1280
+
+        /**
+         * One page, JPEG, no gallery import: an ID proof is photographed here and
+         * now, and nothing from the shared gallery belongs in the guest record.
+         */
+        private val SCANNER_OPTIONS = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(false)
+            .setPageLimit(1)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
     }
 }
 
