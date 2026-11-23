@@ -16,4 +16,9 @@ import androidx.room.migration.Migration
  * }
  * ```
  */
-val ALL: Array<Migration> = emptyArray()
+/** v2 — the back of an ID is kept beside the front (FR-8). */
+private val MIGRATION_1_2 = Migration(1, 2) { db ->
+    db.execSQL("ALTER TABLE guest ADD COLUMN id_photo_back_path TEXT")
+}
+
+val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)

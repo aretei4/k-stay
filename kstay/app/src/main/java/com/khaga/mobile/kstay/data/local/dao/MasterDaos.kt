@@ -131,6 +131,26 @@ interface GuestDao {
 
     @Query("SELECT COUNT(*) FROM booking WHERE guest_id = :guestId AND status = 'CHECKED_OUT'")
     suspend fun earlierStays(guestId: Long): Int
+
+    /** Guests whose ID proof is still on the phone, most recent stay first (FR-11). */
+    @Query(
+        """
+        SELECT g.id AS guestId,
+               g.name AS guestName,
+               g.id_type AS idType,
+               g.id_number AS idNumber,
+               g.id_photo_path AS frontPath,
+               g.id_photo_back_path AS backPath,
+               (SELECT MAX(b.check_in_date) FROM booking b WHERE b.guest_id = g.id) AS lastStayDay
+        FROM guest g
+        WHERE g.id_photo_path IS NOT NULL OR g.id_photo_back_path IS NOT NULL
+        ORDER BY lastStayDay DESC, g.id DESC
+        """,
+    )
+    fun observeIdProofs(): Flow<List<IdProofRow>>
+
+    @Query("UPDATE guest SET id_photo_path = NULL, id_photo_back_path = NULL WHERE id = :guestId")
+    suspend fun clearIdPhotos(guestId: Long)
 }
 
 @Dao

@@ -1,16 +1,15 @@
 package com.khaga.mobile.kstay.ui.checkin
 
 import android.content.ActivityNotFoundException
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.ImageView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
@@ -27,6 +26,7 @@ import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
 import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.util.Dates
+import com.khaga.mobile.kstay.util.Photos
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,23 +46,22 @@ class CheckInFragment : Fragment() {
 
     @Inject lateinit var snapshotter: DbSnapshotter
 
-    /** The photo this check-in will be saved with. */
-    private var photoFile: File? = null
+    /** The photos this check-in will be saved with, per side of the ID. */
+    private val photos = mutableMapOf<IdSide, File>()
 
-    /** The file the camera app is writing into right now, if any. */
-    private var pendingFile: File? = null
+    /** Which side the camera app is photographing right now, and into what file. */
+    private var pending: Pair<IdSide, File>? = null
 
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val pending = pendingFile
-        pendingFile = null
-        if (saved && (pending?.length() ?: 0L) > 0L) {
+        val (side, file) = pending ?: return@registerForActivityResult
+        pending = null
+        if (saved && file.length() > 0L) {
             // Only drop the photo being replaced once its replacement is on disk, so
             // backing out of a retake leaves the first one in place.
-            photoFile?.takeIf { it != pending }?.delete()
-            photoFile = pending
-            showPhoto()
+            photos.put(side, file)?.takeIf { it != file }?.delete()
+            showPhoto(side)
         } else {
-            pending?.delete()
+            file.delete()
         }
     }
 
@@ -79,11 +78,22 @@ class CheckInFragment : Fragment() {
         b.idType.setValue(ID_TYPES.first())
         b.arrivalTime.text = getString(R.string.now_at, Dates.time(System.currentTimeMillis()))
 
-        b.takePhoto.setOnClickListener { capturePhoto() }
+        b.idPhotoFront.setOnClickListener { capturePhoto(IdSide.FRONT) }
+        b.idPhotoBack.setOnClickListener { capturePhoto(IdSide.BACK) }
+        b.removeFront.setOnClickListener { removePhoto(IdSide.FRONT) }
+        b.removeBack.setOnClickListener { removePhoto(IdSide.BACK) }
 
-        photoFile = savedInstanceState?.getString(STATE_PHOTO)?.let(::File)?.takeIf { it.exists() }
-        pendingFile = savedInstanceState?.getString(STATE_PENDING)?.let(::File)
-        if (photoFile != null) showPhoto()
+        savedInstanceState?.getString(STATE_PENDING_SIDE)?.let { name ->
+            val file = savedInstanceState.getString(STATE_PENDING)?.let(::File)
+            if (file != null) pending = IdSide.valueOf(name) to file
+        }
+        IdSide.entries.forEach { side ->
+            savedInstanceState?.getString(side.stateKey)
+                ?.let(::File)
+                ?.takeIf { it.exists() }
+                ?.let { photos[side] = it }
+            showPhoto(side)
+        }
 
         viewModel.load(bookingId)
 
@@ -108,7 +118,8 @@ class CheckInFragment : Fragment() {
                 bookingId = bookingId,
                 idType = b.idType.text.toString(),
                 idNumber = b.idNumber.text.toString(),
-                idPhotoPath = photoFile?.absolutePath,
+                idPhotoFront = photos[IdSide.FRONT]?.absolutePath,
+                idPhotoBack = photos[IdSide.BACK]?.absolutePath,
                 adults = b.adults.text.toString().toIntOrNull() ?: 1,
                 children = b.children.text.toString().toIntOrNull() ?: 0,
             )
@@ -130,9 +141,12 @@ class CheckInFragment : Fragment() {
      * returns null unless the camera app is visible to this one, so it reported "no
      * camera" on phones that have one. Launching and catching the miss is honest.
      */
-    private fun capturePhoto() {
-        val target = File(snapshotter.photosDir, "id_${bookingId}_${System.currentTimeMillis()}.jpg")
-        pendingFile = target
+    private fun capturePhoto(side: IdSide) {
+        val target = File(
+            snapshotter.photosDir,
+            "id_${bookingId}_${side.suffix}_${System.currentTimeMillis()}.jpg",
+        )
+        pending = side to target
         try {
             takePhoto.launch(
                 FileProvider.getUriForFile(
@@ -142,75 +156,63 @@ class CheckInFragment : Fragment() {
                 ),
             )
         } catch (e: ActivityNotFoundException) {
-            pendingFile = null
+            pending = null
             requireView().snack(getString(R.string.no_camera_app))
         }
     }
 
-    private fun showPhoto() {
-        val b = binding ?: return
-        val file = photoFile ?: return
-        val bitmap = decodeUpright(file)
-        if (bitmap == null) {
-            photoFile = null
-            requireView().snack(getString(R.string.photo_not_saved))
-            return
-        }
-        b.idPhoto.setImageBitmap(bitmap)
-        b.takePhoto.setText(R.string.retake_photo)
+    /** Throws the photo away here and now; nothing has been written to the guest yet. */
+    private fun removePhoto(side: IdSide) {
+        photos.remove(side)?.delete()
+        showPhoto(side)
     }
 
-    /**
-     * A full-size camera JPEG is tens of megabytes once decoded, which the old
-     * `setImageURI` did on the main thread, so it is sampled down to what the slot
-     * can use. BitmapFactory also ignores the EXIF orientation, which left a
-     * portrait shot lying on its side.
-     */
-    private fun decodeUpright(file: File, maxPx: Int = 1280): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxPx) sample *= 2
-        val bitmap = BitmapFactory.decodeFile(
-            file.absolutePath,
-            BitmapFactory.Options().apply { inSampleSize = sample },
-        ) ?: return null
-
-        @Suppress("DEPRECATION")
-        val orientation = runCatching {
-            android.media.ExifInterface(file.absolutePath).getAttributeInt(
-                android.media.ExifInterface.TAG_ORIENTATION,
-                android.media.ExifInterface.ORIENTATION_NORMAL,
-            )
-        }.getOrDefault(android.media.ExifInterface.ORIENTATION_NORMAL)
-
-        val degrees = when (orientation) {
-            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> return bitmap
+    private fun showPhoto(side: IdSide) {
+        val b = binding ?: return
+        val image: ImageView
+        val remove: View
+        when (side) {
+            IdSide.FRONT -> {
+                image = b.idPhotoFront
+                remove = b.removeFront
+            }
+            IdSide.BACK -> {
+                image = b.idPhotoBack
+                remove = b.removeBack
+            }
         }
-        return Bitmap.createBitmap(
-            bitmap,
-            0,
-            0,
-            bitmap.width,
-            bitmap.height,
-            Matrix().apply { postRotate(degrees) },
-            true,
-        )
+
+        val file = photos[side]
+        if (file == null) {
+            image.setImageResource(R.drawable.ic_camera)
+            remove.isVisible = false
+            return
+        }
+
+        val bitmap = Photos.decodeUpright(file, SLOT_PX)
+        if (bitmap == null) {
+            photos.remove(side)
+            requireView().snack(getString(R.string.photo_not_saved))
+            showPhoto(side)
+            return
+        }
+        image.setImageBitmap(bitmap)
+        remove.isVisible = true
     }
 
     /**
      * The camera app is heavy, so this fragment is often recreated behind it.
-     * Without the path, a photo that was taken is dropped on the way back.
+     * Without the paths, a photo that was taken is dropped on the way back.
      */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        photoFile?.let { outState.putString(STATE_PHOTO, it.absolutePath) }
-        pendingFile?.let { outState.putString(STATE_PENDING, it.absolutePath) }
+        IdSide.entries.forEach { side ->
+            photos[side]?.let { outState.putString(side.stateKey, it.absolutePath) }
+        }
+        pending?.let { (side, file) ->
+            outState.putString(STATE_PENDING_SIDE, side.name)
+            outState.putString(STATE_PENDING, file.absolutePath)
+        }
     }
 
     override fun onDestroyView() {
@@ -218,10 +220,19 @@ class CheckInFragment : Fragment() {
         super.onDestroyView()
     }
 
+    /** The two sides of an ID proof, each with its own slot on this screen. */
+    enum class IdSide(val suffix: String, val stateKey: String) {
+        FRONT("front", "idPhotoFrontPath"),
+        BACK("back", "idPhotoBackPath"),
+    }
+
     companion object {
         val ID_TYPES = listOf("Aadhaar", "Driving licence", "Passport", "Voter ID", "PAN")
-        private const val STATE_PHOTO = "idPhotoPath"
         private const val STATE_PENDING = "pendingPhotoPath"
+        private const val STATE_PENDING_SIDE = "pendingPhotoSide"
+
+        /** Big enough to read an ID number off the slot, small enough to decode fast. */
+        private const val SLOT_PX = 1280
     }
 }
 
@@ -250,12 +261,22 @@ class CheckInViewModel @Inject constructor(
         bookingId: Long,
         idType: String,
         idNumber: String,
-        idPhotoPath: String?,
+        idPhotoFront: String?,
+        idPhotoBack: String?,
         adults: Int,
         children: Int,
     ) {
         viewModelScope.launch {
-            when (val result = checkInBooking(bookingId, idType, idNumber, idPhotoPath, adults, children)) {
+            val result = checkInBooking(
+                bookingId = bookingId,
+                idType = idType,
+                idNumber = idNumber,
+                idPhotoFront = idPhotoFront,
+                idPhotoBack = idPhotoBack,
+                adults = adults,
+                children = children,
+            )
+            when (result) {
                 CheckInResult.Success -> _events.emit(CheckInEvent.Done)
                 is CheckInResult.Invalid -> _events.emit(CheckInEvent.Error(result.message))
                 is CheckInResult.RoomOccupied -> _events.emit(

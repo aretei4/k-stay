@@ -96,23 +96,84 @@
                             android:inputType="textCapCharacters" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <ImageView
-                        android:id="@+id/idPhoto"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="160dp"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_photo_slot"
-                        android:contentDescription="@string/front_photo"
-                        android:padding="8dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_camera" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/takePhoto"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/take_photo" />
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/id_front"
+                                android:textAppearance="@style/Text.Caption" />
+
+                            <ImageView
+                                android:id="@+id/idPhotoFront"
+                                android:layout_width="match_parent"
+                                android:layout_height="130dp"
+                                android:background="@drawable/bg_photo_slot"
+                                android:clickable="true"
+                                android:contentDescription="@string/id_front"
+                                android:focusable="true"
+                                android:padding="8dp"
+                                android:scaleType="centerInside"
+                                android:src="@drawable/ic_camera" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/removeFront"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/remove_photo"
+                                android:textColor="@color/red"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/id_back"
+                                android:textAppearance="@style/Text.Caption" />
+
+                            <ImageView
+                                android:id="@+id/idPhotoBack"
+                                android:layout_width="match_parent"
+                                android:layout_height="130dp"
+                                android:background="@drawable/bg_photo_slot"
+                                android:clickable="true"
+                                android:contentDescription="@string/id_back"
+                                android:focusable="true"
+                                android:padding="8dp"
+                                android:scaleType="centerInside"
+                                android:src="@drawable/ic_camera" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/removeBack"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/remove_photo"
+                                android:textColor="@color/red"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <TextView
                         android:layout_width="match_parent"

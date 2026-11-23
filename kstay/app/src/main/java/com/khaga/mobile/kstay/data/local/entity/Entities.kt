@@ -98,7 +98,8 @@ data class GuestEntity(
     val email: String? = null,
     @ColumnInfo(name = "id_type") val idType: String? = null,
     @ColumnInfo(name = "id_number") val idNumber: String? = null,
-    @ColumnInfo(name = "id_photo_path") val idPhotoPath: String? = null,
+    @ColumnInfo(name = "id_photo_path") val idPhotoFrontPath: String? = null,
+    @ColumnInfo(name = "id_photo_back_path") val idPhotoBackPath: String? = null,
     val address: String? = null,
 )
 

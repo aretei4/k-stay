@@ -5,7 +5,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
@@ -13,15 +15,21 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.khaga.mobile.kstay.R
+import com.khaga.mobile.kstay.data.license.AppAccess
+import com.khaga.mobile.kstay.data.license.LicenseRepository
+import com.khaga.mobile.kstay.data.local.dao.IdProofRow
 import com.khaga.mobile.kstay.data.local.dao.SourceRevenueRow
 import com.khaga.mobile.kstay.data.repository.BookingRepository
 import com.khaga.mobile.kstay.data.repository.SetupRepository
 import com.khaga.mobile.kstay.databinding.FragmentReportsBinding
+import com.khaga.mobile.kstay.databinding.ItemIdProofBinding
 import com.khaga.mobile.kstay.domain.model.ReportSummary
 import com.khaga.mobile.kstay.ui.booking.BookingAdapter
 import com.khaga.mobile.kstay.ui.booking.BookingRow
+import com.khaga.mobile.kstay.ui.common.addDivider
 import com.khaga.mobile.kstay.ui.common.bindSourceBadge
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.dp
@@ -29,6 +37,7 @@ import com.khaga.mobile.kstay.ui.common.snack
 import com.khaga.mobile.kstay.util.CsvExporter
 import com.khaga.mobile.kstay.util.Dates
 import com.khaga.mobile.kstay.util.Money
+import com.khaga.mobile.kstay.util.Photos
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,9 +96,13 @@ class ReportsFragment : Fragment() {
 
         viewModel.summary.collectWhileStarted(viewLifecycleOwner) { render(it) }
 
+        viewModel.idProofs.collectWhileStarted(viewLifecycleOwner) { renderIdProofs(it) }
+        viewModel.access.collectWhileStarted(viewLifecycleOwner) { renderIdProofs(viewModel.idProofs.value) }
+
         viewModel.events.collectWhileStarted(viewLifecycleOwner) { event ->
             when (event) {
                 is ReportsEvent.Csv -> shareCsv(event.file)
+                is ReportsEvent.IdPhotosDeleted -> view.snack(getString(R.string.delete_id_photos_done))
                 is ReportsEvent.Error -> view.snack(event.message)
             }
         }
@@ -178,6 +191,67 @@ class ReportsFragment : Fragment() {
         b.sourceLines.addView(container)
     }
 
+    /**
+     * FR-11 — the ID proofs the phone is still holding, so the owner can look at
+     * what was photographed and delete it once the stay is settled (NFR-8).
+     */
+    private fun renderIdProofs(rows: List<IdProofRow>) {
+        val b = binding ?: return
+        val context = requireContext()
+        b.idProofLines.removeAllViews()
+
+        if (rows.isEmpty()) {
+            b.idProofLines.addView(
+                android.widget.TextView(context).apply {
+                    setText(R.string.no_id_proofs)
+                    setTextColor(context.getColor(R.color.muted))
+                    setPadding(0, context.dp(10), 0, context.dp(10))
+                },
+            )
+            return
+        }
+
+        val canDelete = viewModel.access.value != AppAccess.READ_ONLY
+        rows.forEachIndexed { index, row ->
+            if (index > 0) b.idProofLines.addDivider()
+            val item = ItemIdProofBinding.inflate(layoutInflater, b.idProofLines, true)
+            item.proofName.text = row.guestName
+            item.proofId.text = listOfNotNull(row.idType, row.idNumber)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            item.proofId.isVisible = item.proofId.text.isNotBlank()
+            item.proofStay.text = row.lastStayDay
+                ?.let { getString(R.string.last_stay, Dates.full(it)) }
+                .orEmpty()
+            item.proofStay.isVisible = row.lastStayDay != null
+            bindThumbnail(item.proofFront, row.frontPath)
+            bindThumbnail(item.proofBack, row.backPath)
+            item.deleteProof.isVisible = canDelete
+            item.deleteProof.setOnClickListener { confirmDeleteIdPhotos(row) }
+        }
+    }
+
+    private fun bindThumbnail(view: ImageView, path: String?) {
+        val bitmap = path?.let { Photos.decodeUpright(File(it), THUMB_PX) }
+        if (bitmap == null) {
+            // Either that side was never photographed, or the file is gone.
+            view.setImageResource(R.drawable.ic_camera)
+            view.alpha = 0.3f
+        } else {
+            view.setImageBitmap(bitmap)
+            view.alpha = 1f
+        }
+    }
+
+    private fun confirmDeleteIdPhotos(row: IdProofRow) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.delete_id_photos)
+            .setMessage(getString(R.string.delete_id_photos_ask, row.guestName))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteIdPhotos(row.guestId) }
+            .show()
+    }
+
     private fun shareCsv(file: File) {
         val uri = androidx.core.content.FileProvider.getUriForFile(
             requireContext(),
@@ -200,6 +274,11 @@ class ReportsFragment : Fragment() {
         binding = null
         super.onDestroyView()
     }
+
+    private companion object {
+        /** The thumbnails are 110dp tall; this reads clearly without the decode cost. */
+        const val THUMB_PX = 480
+    }
 }
 
 enum class ReportRange(val days: Int, val labelRes: Int) {
@@ -210,6 +289,7 @@ enum class ReportRange(val days: Int, val labelRes: Int) {
 
 sealed interface ReportsEvent {
     data class Csv(val file: File) : ReportsEvent
+    data object IdPhotosDeleted : ReportsEvent
     data class Error(val message: String) : ReportsEvent
 }
 
@@ -219,7 +299,10 @@ class ReportsViewModel @Inject constructor(
     private val bookingRepository: BookingRepository,
     private val setupRepository: SetupRepository,
     private val csvExporter: CsvExporter,
+    licenseRepository: LicenseRepository,
 ) : ViewModel() {
+
+    val access: StateFlow<AppAccess> = licenseRepository.access
 
     private val range = MutableStateFlow(ReportRange.DAYS_7)
 
@@ -252,7 +335,18 @@ class ReportsViewModel @Inject constructor(
             ReportSummary(Dates.today(), Dates.today(), 0, 0, emptyList(), emptyList()),
         )
 
+    val idProofs: StateFlow<List<IdProofRow>> = bookingRepository.observeIdProofs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     fun setRange(value: ReportRange) { range.value = value }
+
+    fun deleteIdPhotos(guestId: Long) {
+        viewModelScope.launch {
+            runCatching { bookingRepository.deleteIdPhotos(guestId) }
+                .onSuccess { _events.emit(ReportsEvent.IdPhotosDeleted) }
+                .onFailure { _events.emit(ReportsEvent.Error(it.message ?: "Could not delete the photos")) }
+        }
+    }
 
     fun exportCsv() {
         viewModelScope.launch {

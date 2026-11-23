@@ -9,6 +9,7 @@ import com.khaga.mobile.kstay.data.local.dao.BookingRoomDao
 import com.khaga.mobile.kstay.data.local.dao.CalendarCell
 import com.khaga.mobile.kstay.data.local.dao.ChargeDao
 import com.khaga.mobile.kstay.data.local.dao.GuestDao
+import com.khaga.mobile.kstay.data.local.dao.IdProofRow
 import com.khaga.mobile.kstay.data.local.dao.PaymentDao
 import com.khaga.mobile.kstay.data.local.dao.SourceRevenueRow
 import com.khaga.mobile.kstay.data.local.entity.AppMetaEntity
@@ -21,7 +22,10 @@ import com.khaga.mobile.kstay.data.local.entity.PaymentEntity
 import com.khaga.mobile.kstay.data.local.entity.RoomEntity
 import com.khaga.mobile.kstay.domain.model.BookingDetail
 import com.khaga.mobile.kstay.util.Dates
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -101,6 +105,9 @@ class BookingRepository @Inject constructor(
     suspend fun isOtaRefTaken(sourceId: Long, otaRef: String, excludeBookingId: Long = 0L): Boolean =
         bookingDao.countByOtaRef(sourceId, otaRef, excludeBookingId) > 0
 
+    /** Guests whose ID proof is still held on the phone (FR-11). */
+    fun observeIdProofs(): Flow<List<IdProofRow>> = guestDao.observeIdProofs()
+
     /* ---------------- writes ---------------- */
 
     /** Upserts the guest, the booking, its rooms and any advance in one transaction. */
@@ -158,6 +165,18 @@ class BookingRepository @Inject constructor(
             guestDao.update(guest)
             bookingDao.markCheckedIn(bookingId, arrivedAt, adults, children, Dates.now())
         }
+    }
+
+    /**
+     * Forgets a guest's ID proof: the files go as well as the columns, so nothing
+     * is left behind on disk or in the next backup (NFR-8).
+     */
+    suspend fun deleteIdPhotos(guestId: Long) {
+        val guest = guestDao.byId(guestId) ?: return
+        withContext(Dispatchers.IO) {
+            listOfNotNull(guest.idPhotoFrontPath, guest.idPhotoBackPath).forEach { File(it).delete() }
+        }
+        guestDao.clearIdPhotos(guestId)
     }
 
     suspend fun settleAndCheckOut(

@@ -31,6 +31,17 @@ data class CalendarCell(
     val status: String,
 )
 
+/** One guest's ID proof as the reports screen lists it. */
+data class IdProofRow(
+    val guestId: Long,
+    val guestName: String,
+    val idType: String?,
+    val idNumber: String?,
+    val frontPath: String?,
+    val backPath: String?,
+    val lastStayDay: Long?,
+)
+
 /** Revenue and commission for one booking source over a date range. */
 data class SourceRevenueRow(
     val sourceId: Long,

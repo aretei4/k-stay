@@ -15,7 +15,8 @@ class CheckInBooking @Inject constructor(
         bookingId: Long,
         idType: String,
         idNumber: String,
-        idPhotoPath: String?,
+        idPhotoFront: String?,
+        idPhotoBack: String?,
         adults: Int,
         children: Int,
     ): CheckInResult {
@@ -56,7 +57,8 @@ class CheckInBooking @Inject constructor(
             guest = detail.guest.copy(
                 idType = idType,
                 idNumber = idNumber.trim(),
-                idPhotoPath = idPhotoPath ?: detail.guest.idPhotoPath,
+                idPhotoFrontPath = idPhotoFront ?: detail.guest.idPhotoFrontPath,
+                idPhotoBackPath = idPhotoBack ?: detail.guest.idPhotoBackPath,
             ),
         )
         return CheckInResult.Success

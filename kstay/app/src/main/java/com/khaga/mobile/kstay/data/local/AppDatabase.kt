@@ -55,7 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun appMetaDao(): AppMetaDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "hotel.db"
     }
 }

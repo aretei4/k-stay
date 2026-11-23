@@ -33,10 +33,10 @@ emulator — the migration test opens a real on-disk database.
 | FR-5 | Add / edit booking | `ui/booking/BookingFormFragment`, `domain/usecase/CreateBooking` |
 | FR-6 | Availability: only free rooms offered, overlaps blocked | `domain/usecase/CheckAvailability`, `BookingDao.overlapCount` |
 | FR-7 | Confirmed → Checked-in → Checked-out, Cancelled, No-show | `domain/usecase`, `ui/booking/BookingDetailFragment` |
-| FR-8 | Check-in: ID type and number, ID photo, arrival time, guests | `ui/checkin` |
+| FR-8 | Check-in: ID type and number, front and back ID photos, arrival time, guests | `ui/checkin` |
 | FR-9 | Check-out: charges, discount, balance, payment mode, bill PDF | `ui/checkout`, `util/BillPdfGenerator` |
 | FR-10 | Search and filters by name, mobile, OTA ref, source, status | `ui/booking/BookingListFragment`, `BookingDao.search` |
-| FR-11 | Reports: occupancy, revenue by source, commission, dues, CSV | `ui/reports`, `util/CsvExporter` |
+| FR-11 | Reports: occupancy, revenue by source, commission, dues, ID proofs held, CSV | `ui/reports`, `util/CsvExporter` |
 | FR-12 | Booking sources and commission % | `ui/settings/SourcesFragment` |
 | FR-13 | Google Drive backup and restore, daily WorkManager job | `data/backup` |
 | FR-14 | Settings hub | `ui/settings` |
@@ -50,7 +50,14 @@ edit control but leaves backup and export working.
 
 Ten Room tables, dates as epoch-day `Long`, money as paise `Long`. Schemas are
 exported to `app/schemas` and checked in, and release builds have no destructive
-fallback — the phone holds the only copy of a hotel's data.
+fallback — the phone holds the only copy of a hotel's data. Schema v2 added
+`guest.id_photo_back_path`; every version since v1 has a migration in
+`data/local/migration/Migrations.kt` and a case in `MigrationTest`.
+
+An ID photo is written straight into app-private storage by the camera app
+through the FileProvider, so it never reaches the shared gallery. Reports lists
+every guest whose photos are still held and deletes the files along with the
+columns, so nothing lingers on disk or in the next backup.
 
 The overlap rule is the half-open interval from the design doc, so the check-out
 day is free for the next arrival:
@@ -65,15 +72,20 @@ WHERE br.room_id = :roomId
 
 ## Tests
 
-`testDebugUnitTest` runs 25 tests, Robolectric where Android APIs are involved:
+`testDebugUnitTest` runs 35 tests, Robolectric where Android APIs are involved:
 
 - `OverlapRuleTest` — the availability rule as plain arithmetic
 - `BookingDaoTest` — the same rule against real SQLite, plus free-room lookup,
   release on cancel, self-exclusion when editing, duplicate OTA ref
 - `MoneyTest` / `DatesTest` — paise arithmetic and night counts
+- `CreateBookingTest` — an OTA booking saves without a guest mobile, a direct one
+  does not, and two number-less OTA guests stay separate people
+- `IdProofsTest` — both sides of an ID are stored, only guests whose photos are
+  still held are listed, and deleting takes the files too
 - `PinHasherTest` — salted PBKDF2, PIN never recoverable from the hash
 
-`MigrationTest` lives in `androidTest` because it needs a device.
+`MigrationTest` lives in `androidTest` because it needs a device; it upgrades a
+v1 database and checks the guest's front photo survives.
 
 ## Before the first real build
 
