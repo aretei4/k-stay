@@ -146,6 +146,8 @@
     <string name="confirm_check_in">Confirm check-in</string>
     <string name="retake_photo">Retake photo</string>
     <string name="take_photo">Take photo</string>
+    <string name="no_camera_app">No camera app on this phone</string>
+    <string name="photo_not_saved">The camera did not return a photo</string>
 
     <!-- check-out -->
     <string name="check_out_room">Check out · Room %1$s</string>

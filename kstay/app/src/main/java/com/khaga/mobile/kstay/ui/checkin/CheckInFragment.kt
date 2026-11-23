@@ -1,10 +1,10 @@
 package com.khaga.mobile.kstay.ui.checkin
 
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
+import android.content.ActivityNotFoundException
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.os.Bundle
-import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -46,16 +46,23 @@ class CheckInFragment : Fragment() {
 
     @Inject lateinit var snapshotter: DbSnapshotter
 
+    /** The photo this check-in will be saved with. */
     private var photoFile: File? = null
-    private var photoUri: Uri? = null
 
-    private val takePicture = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            binding?.idPhoto?.setImageURI(photoUri)
-            binding?.takePhoto?.setText(R.string.retake_photo)
+    /** The file the camera app is writing into right now, if any. */
+    private var pendingFile: File? = null
+
+    private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val pending = pendingFile
+        pendingFile = null
+        if (saved && (pending?.length() ?: 0L) > 0L) {
+            // Only drop the photo being replaced once its replacement is on disk, so
+            // backing out of a retake leaves the first one in place.
+            photoFile?.takeIf { it != pending }?.delete()
+            photoFile = pending
+            showPhoto()
         } else {
-            photoFile?.delete()
-            photoFile = null
+            pending?.delete()
         }
     }
 
@@ -73,6 +80,10 @@ class CheckInFragment : Fragment() {
         b.arrivalTime.text = getString(R.string.now_at, Dates.time(System.currentTimeMillis()))
 
         b.takePhoto.setOnClickListener { capturePhoto() }
+
+        photoFile = savedInstanceState?.getString(STATE_PHOTO)?.let(::File)?.takeIf { it.exists() }
+        pendingFile = savedInstanceState?.getString(STATE_PENDING)?.let(::File)
+        if (photoFile != null) showPhoto()
 
         viewModel.load(bookingId)
 
@@ -114,25 +125,92 @@ class CheckInFragment : Fragment() {
     /**
      * The camera app writes straight into app-private storage through the
      * FileProvider, so the photo never lands in the shared gallery (NFR-8).
+     *
+     * There is deliberately no `resolveActivity` check first: from Android 11 that
+     * returns null unless the camera app is visible to this one, so it reported "no
+     * camera" on phones that have one. Launching and catching the miss is honest.
      */
     private fun capturePhoto() {
         val target = File(snapshotter.photosDir, "id_${bookingId}_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(
-            requireContext(),
-            "${requireContext().packageName}.fileprovider",
-            target,
-        )
-        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-            .putExtra(MediaStore.EXTRA_OUTPUT, uri)
-            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        pendingFile = target
+        try {
+            takePhoto.launch(
+                FileProvider.getUriForFile(
+                    requireContext(),
+                    "${requireContext().packageName}.fileprovider",
+                    target,
+                ),
+            )
+        } catch (e: ActivityNotFoundException) {
+            pendingFile = null
+            requireView().snack(getString(R.string.no_camera_app))
+        }
+    }
 
-        if (intent.resolveActivity(requireContext().packageManager) == null) {
-            requireView().snack(getString(R.string.take_photo))
+    private fun showPhoto() {
+        val b = binding ?: return
+        val file = photoFile ?: return
+        val bitmap = decodeUpright(file)
+        if (bitmap == null) {
+            photoFile = null
+            requireView().snack(getString(R.string.photo_not_saved))
             return
         }
-        photoFile = target
-        photoUri = uri
-        takePicture.launch(intent)
+        b.idPhoto.setImageBitmap(bitmap)
+        b.takePhoto.setText(R.string.retake_photo)
+    }
+
+    /**
+     * A full-size camera JPEG is tens of megabytes once decoded, which the old
+     * `setImageURI` did on the main thread, so it is sampled down to what the slot
+     * can use. BitmapFactory also ignores the EXIF orientation, which left a
+     * portrait shot lying on its side.
+     */
+    private fun decodeUpright(file: File, maxPx: Int = 1280): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxPx) sample *= 2
+        val bitmap = BitmapFactory.decodeFile(
+            file.absolutePath,
+            BitmapFactory.Options().apply { inSampleSize = sample },
+        ) ?: return null
+
+        @Suppress("DEPRECATION")
+        val orientation = runCatching {
+            android.media.ExifInterface(file.absolutePath).getAttributeInt(
+                android.media.ExifInterface.TAG_ORIENTATION,
+                android.media.ExifInterface.ORIENTATION_NORMAL,
+            )
+        }.getOrDefault(android.media.ExifInterface.ORIENTATION_NORMAL)
+
+        val degrees = when (orientation) {
+            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(
+            bitmap,
+            0,
+            0,
+            bitmap.width,
+            bitmap.height,
+            Matrix().apply { postRotate(degrees) },
+            true,
+        )
+    }
+
+    /**
+     * The camera app is heavy, so this fragment is often recreated behind it.
+     * Without the path, a photo that was taken is dropped on the way back.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        photoFile?.let { outState.putString(STATE_PHOTO, it.absolutePath) }
+        pendingFile?.let { outState.putString(STATE_PENDING, it.absolutePath) }
     }
 
     override fun onDestroyView() {
@@ -142,6 +220,8 @@ class CheckInFragment : Fragment() {
 
     companion object {
         val ID_TYPES = listOf("Aadhaar", "Driving licence", "Passport", "Voter ID", "PAN")
+        private const val STATE_PHOTO = "idPhotoPath"
+        private const val STATE_PENDING = "pendingPhotoPath"
     }
 }
 
