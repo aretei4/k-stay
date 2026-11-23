@@ -29,6 +29,7 @@ import com.khaga.mobile.kstay.domain.usecase.CheckAvailability
 import com.khaga.mobile.kstay.domain.usecase.CreateBooking
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.util.Dates
 import com.khaga.mobile.kstay.util.Money
 import dagger.hilt.android.AndroidEntryPoint
@@ -106,9 +107,9 @@ class BookingFormFragment : Fragment() {
             b.returningGuest.text = getString(R.string.returning_guest, state.earlierStays)
 
             if (state.suggestedTotal > 0 && b.total.text.isNullOrBlank()) {
-                b.total.setText(Money.editable(state.suggestedTotal))
+                b.total.setValue(Money.editable(state.suggestedTotal))
             }
-            state.guestName?.let { if (b.guestName.text.isNullOrBlank()) b.guestName.setText(it) }
+            state.guestName?.let { if (b.guestName.text.isNullOrBlank()) b.guestName.setValue(it) }
         }
 
         viewModel.events.collectWhileStarted(viewLifecycleOwner) { event ->

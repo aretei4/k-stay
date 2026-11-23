@@ -26,6 +26,7 @@ import com.khaga.mobile.kstay.databinding.FragmentSimpleListBinding
 import com.khaga.mobile.kstay.ui.common.TwoLineAdapter
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.ui.setup.label
 import com.khaga.mobile.kstay.util.Money
 import com.khaga.mobile.kstay.util.PinHasher
@@ -57,12 +58,12 @@ class HotelProfileFragment : Fragment() {
         viewModel.hotel.collectWhileStarted(viewLifecycleOwner) { hotel ->
             hotel ?: return@collectWhileStarted
             if (b.hotelName.text.isNullOrBlank()) {
-                b.hotelName.setText(hotel.name)
-                b.hotelAddress.setText(hotel.address)
-                b.hotelPhone.setText(hotel.phone)
-                b.hotelGstin.setText(hotel.gstin.orEmpty())
-                b.checkInTime.setText(hotel.checkInTime)
-                b.checkOutTime.setText(hotel.checkOutTime)
+                b.hotelName.setValue(hotel.name)
+                b.hotelAddress.setValue(hotel.address)
+                b.hotelPhone.setValue(hotel.phone)
+                b.hotelGstin.setValue(hotel.gstin.orEmpty())
+                b.checkInTime.setValue(hotel.checkInTime)
+                b.checkOutTime.setValue(hotel.checkOutTime)
             }
         }
 
@@ -134,7 +135,7 @@ class RoomsFragment : Fragment() {
         dialogBinding.roomType.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, RoomType.entries.map { it.label() }),
         )
-        dialogBinding.roomType.setText(RoomType.STANDARD.label(), false)
+        dialogBinding.roomType.setValue(RoomType.STANDARD.label())
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.add_room)
@@ -280,7 +281,7 @@ class SourcesFragment : Fragment() {
     private fun showCommissionDialog(source: BookingSourceEntity) {
         val dialogBinding = DialogAmountBinding.inflate(layoutInflater)
         dialogBinding.message.text = source.name
-        dialogBinding.amountInput.setText(source.commissionPct.toInt().toString())
+        dialogBinding.amountInput.setValue(source.commissionPct.toInt().toString())
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.commission_pct)

@@ -5,6 +5,7 @@ import android.graphics.PorterDuff
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -13,6 +14,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputLayout
 import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.local.entity.BookingStatus
 import com.khaga.mobile.kstay.databinding.PartKvLineBinding
@@ -29,7 +32,12 @@ fun <T> Flow<T>.collectWhileStarted(owner: LifecycleOwner, block: (T) -> Unit) {
 }
 
 fun View.snack(message: String) {
-    Snackbar.make(this, message, Snackbar.LENGTH_LONG).show()
+    val bar = Snackbar.make(this, message, Snackbar.LENGTH_LONG)
+    // Sit above the bottom bar rather than across its labels.
+    rootView.findViewById<View>(R.id.bottomNav)
+        ?.takeIf { it.isVisible }
+        ?.let { bar.setAnchorView(it) }
+    bar.show()
 }
 
 fun View.showIf(condition: Boolean) {
@@ -94,3 +102,31 @@ fun ViewGroup.addDivider() {
 }
 
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+/**
+ * Puts a value into a text field without leaving the hint on top of it.
+ *
+ * A value assigned before the surrounding [TextInputLayout] has been laid out
+ * never floats the hint into the outline, so the label and the value end up drawn
+ * over each other. Assigning with the hint animation off settles the label in its
+ * floating position straight away.
+ */
+fun EditText.setValue(value: CharSequence?) = withHintSettled { setText(value) }
+
+/** As [setValue], and never filters the dropdown down to the value just set. */
+fun MaterialAutoCompleteTextView.setValue(value: CharSequence?) =
+    withHintSettled { setText(value, false) }
+
+private fun EditText.withHintSettled(block: () -> Unit) {
+    var parent = parent
+    while (parent != null && parent !is TextInputLayout) parent = (parent as? View)?.parent
+    val layout = parent as? TextInputLayout
+    if (layout == null) {
+        block()
+        return
+    }
+    val animated = layout.isHintAnimationEnabled
+    layout.isHintAnimationEnabled = false
+    block()
+    layout.isHintAnimationEnabled = animated
+}

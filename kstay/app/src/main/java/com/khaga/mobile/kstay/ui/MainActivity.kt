@@ -2,9 +2,14 @@ package com.khaga.mobile.kstay.ui
 
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
@@ -15,6 +20,7 @@ import com.khaga.mobile.kstay.data.license.LicenseRepository
 import com.khaga.mobile.kstay.data.repository.AuthRepository
 import com.khaga.mobile.kstay.databinding.ActivityMainBinding
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
+import com.khaga.mobile.kstay.ui.common.padForSystemBars
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +35,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var navController: NavController
+    private lateinit var systemBars: WindowInsetsControllerCompat
     private val viewModel: MainViewModel by viewModels()
 
     /** Destinations that show the bottom bar. */
@@ -48,11 +55,12 @@ class MainActivity : AppCompatActivity() {
         val host = supportFragmentManager.findFragmentById(R.id.navHost) as NavHostFragment
         navController = host.navController
         binding.bottomNav.setupWithNavController(navController)
+        applyWindowInsets(host)
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            val onTab = destination.id in tabs
-            binding.bottomNav.isVisible = onTab
-            binding.navHost.setPadding(0, 0, 0, if (onTab) binding.bottomNav.height else 0)
+            binding.bottomNav.isVisible = destination.id in tabs
+            // The splash is the one screen with a dark background behind the status bar.
+            systemBars.isAppearanceLightStatusBars = destination.id != R.id.splashFragment
         }
 
         // DISABLED clears the back stack and parks the app on the disabled screen.
@@ -67,6 +75,42 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * The window draws edge to edge, so every system strip has to be paid for in
+     * padding: the bottom bar takes the navigation bar, each screen's toolbar takes
+     * the status bar, and a screen without a bottom bar under it takes the
+     * navigation bar itself. See [padForSystemBars].
+     */
+    private fun applyWindowInsets(host: NavHostFragment) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        systemBars = WindowInsetsControllerCompat(window, binding.root).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+        binding.bottomNav.padForSystemBars(bottom = true)
+
+        host.childFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: FragmentManager,
+                    f: Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?,
+                ) {
+                    val coversNavigationBar = navController.currentDestination?.id !in tabs
+                    val toolbar = v.findViewById<View>(R.id.toolbar)
+                    if (toolbar == null) {
+                        v.padForSystemBars(top = true, bottom = coversNavigationBar)
+                    } else {
+                        toolbar.padForSystemBars(top = true)
+                        if (coversNavigationBar) v.padForSystemBars(bottom = true, sides = false)
+                    }
+                }
+            },
+            false,
+        )
     }
 
     override fun onResume() {

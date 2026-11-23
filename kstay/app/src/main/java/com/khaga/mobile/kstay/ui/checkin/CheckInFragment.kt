@@ -25,6 +25,7 @@ import com.khaga.mobile.kstay.domain.model.CheckInResult
 import com.khaga.mobile.kstay.domain.usecase.CheckInBooking
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.util.Dates
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,7 +69,7 @@ class CheckInFragment : Fragment() {
         b.toolbar.setNavigationOnClickListener { findNavController().popBackStack() }
 
         b.idType.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, ID_TYPES))
-        b.idType.setText(ID_TYPES.first(), false)
+        b.idType.setValue(ID_TYPES.first())
         b.arrivalTime.text = getString(R.string.now_at, Dates.time(System.currentTimeMillis()))
 
         b.takePhoto.setOnClickListener { capturePhoto() }
@@ -86,9 +87,9 @@ class CheckInFragment : Fragment() {
                     Dates.nights(booking.checkInDate, booking.checkOutDate),
                     Dates.nights(booking.checkInDate, booking.checkOutDate),
                 )
-            if (b.adults.text.isNullOrBlank()) b.adults.setText(booking.adults.toString())
-            if (b.children.text.isNullOrBlank()) b.children.setText(booking.children.toString())
-            detail.guest.idNumber?.let { if (b.idNumber.text.isNullOrBlank()) b.idNumber.setText(it) }
+            if (b.adults.text.isNullOrBlank()) b.adults.setValue(booking.adults.toString())
+            if (b.children.text.isNullOrBlank()) b.children.setValue(booking.children.toString())
+            detail.guest.idNumber?.let { if (b.idNumber.text.isNullOrBlank()) b.idNumber.setValue(it) }
         }
 
         b.confirmButton.setOnClickListener {

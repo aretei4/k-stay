@@ -28,6 +28,7 @@ import com.khaga.mobile.kstay.ui.booking.label
 import com.khaga.mobile.kstay.ui.common.addKeyValue
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.util.Dates
 import com.khaga.mobile.kstay.util.Money
 import dagger.hilt.android.AndroidEntryPoint
@@ -139,7 +140,7 @@ class CheckOutFragment : Fragment() {
         dialogBinding.chargeType.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, types.map { it.label() }),
         )
-        dialogBinding.chargeType.setText(ChargeType.FOOD.label(), false)
+        dialogBinding.chargeType.setValue(ChargeType.FOOD.label())
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.add_charge_or_discount)

@@ -13,8 +13,10 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
             android:background="@color/surface"
+            android:paddingBottom="8dp"
             app:titleTextAppearance="@style/Text.Title" />
 
         <TextView

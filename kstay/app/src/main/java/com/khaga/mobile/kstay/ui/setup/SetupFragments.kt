@@ -25,6 +25,7 @@ import com.khaga.mobile.kstay.databinding.FragmentSetupRoomsBinding
 import com.khaga.mobile.kstay.ui.common.TwoLineAdapter
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.ui.common.setValue
 import com.khaga.mobile.kstay.util.Money
 import com.khaga.mobile.kstay.util.PinHasher
 import dagger.hilt.android.AndroidEntryPoint
@@ -104,8 +105,8 @@ class SetupHotelFragment : Fragment() {
         b.toolbar.title = getString(R.string.hotel_details)
         b.toolbar.setNavigationOnClickListener { findNavController().popBackStack() }
 
-        b.checkInTime.setText(DEFAULT_CHECK_IN)
-        b.checkOutTime.setText(DEFAULT_CHECK_OUT)
+        b.checkInTime.setValue(DEFAULT_CHECK_IN)
+        b.checkOutTime.setValue(DEFAULT_CHECK_OUT)
 
         b.nextButton.setOnClickListener {
             val name = b.hotelName.text.toString().trim()
@@ -164,7 +165,7 @@ class SetupRoomsFragment : Fragment() {
         b.roomType.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, RoomType.entries.map { it.label() }),
         )
-        b.roomType.setText(RoomType.STANDARD.label(), false)
+        b.roomType.setValue(RoomType.STANDARD.label())
 
         b.addRangeButton.setOnClickListener {
             val from = b.fromRoom.text.toString().toIntOrNull()
