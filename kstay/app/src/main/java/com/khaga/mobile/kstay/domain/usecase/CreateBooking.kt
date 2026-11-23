@@ -24,9 +24,6 @@ class CreateBooking @Inject constructor(
 
     suspend operator fun invoke(draft: BookingDraft, createdBy: Long): SaveBookingResult {
         if (draft.guestName.isBlank()) return SaveBookingResult.Invalid("Enter the guest name")
-        if (draft.guestMobile.filter { it.isDigit() }.length < 10) {
-            return SaveBookingResult.Invalid("Enter a 10-digit mobile number")
-        }
         if (draft.roomIds.isEmpty()) return SaveBookingResult.Invalid("Pick at least one room")
         if (draft.checkOut <= draft.checkIn) {
             return SaveBookingResult.Invalid("Check-out must be after check-in")
@@ -39,6 +36,16 @@ class CreateBooking @Inject constructor(
         val source = setupRepository.sourceById(draft.sourceId)
             ?: return SaveBookingResult.Invalid("Pick a booking source")
         val otaRef = draft.otaRef?.trim()?.takeIf { it.isNotEmpty() }
+
+        // An OTA usually masks the guest's number, and the OTA booking ID identifies
+        // the stay instead, so the mobile is only required for a direct booking.
+        val mobileDigits = draft.guestMobile.filter { it.isDigit() }
+        if (mobileDigits.isEmpty() && !source.isOta) {
+            return SaveBookingResult.Invalid("Enter a 10-digit mobile number")
+        }
+        if (mobileDigits.isNotEmpty() && mobileDigits.length < 10) {
+            return SaveBookingResult.Invalid("Enter a 10-digit mobile number")
+        }
 
         if (source.isOta && otaRef == null) {
             return SaveBookingResult.Invalid("${source.name} bookings need the OTA booking ID")

@@ -102,6 +102,11 @@ class BookingFormFragment : Fragment() {
             val source = state.sources.firstOrNull { it.id == state.sourceId }
             b.otaRefBox.isVisible = source?.isOta == true
             b.otaRefBox.hint = getString(R.string.ota_booking_id, source?.name.orEmpty())
+            // An OTA hides the guest's number often enough that asking for it would
+            // stop the booking being saved at all.
+            b.guestMobileBox.hint = getString(
+                if (source?.isOta == true) R.string.mobile_optional else R.string.mobile,
+            )
 
             b.returningGuest.isVisible = state.earlierStays > 0
             b.returningGuest.text = getString(R.string.returning_guest, state.earlierStays)

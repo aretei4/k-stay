@@ -81,7 +81,9 @@ class BillFragment : Fragment() {
             append("\nPhone ").append(hotel.phone)
             if (booking.gstInvoice && !hotel.gstin.isNullOrBlank()) append(" · GSTIN ").append(hotel.gstin)
         }
-        b.billTo.text = "${detail.guest.name} · ${detail.guest.mobile}"
+        b.billTo.text = listOf(detail.guest.name, detail.guest.mobile)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
 
         val nights = Dates.nights(booking.checkInDate, booking.checkOutDate)
         b.stayLine.text = getString(

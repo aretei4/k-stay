@@ -96,6 +96,8 @@
     <string name="guest">Guest</string>
     <string name="guest_name">Name</string>
     <string name="mobile">Mobile</string>
+    <string name="mobile_optional">Mobile (optional)</string>
+    <string name="no_mobile_on_file">No mobile on file</string>
     <string name="returning_guest">Returning guest · %1$d earlier stays</string>
     <string name="total_rupees">Total (₹)</string>
     <string name="advance_rupees">Advance (₹)</string>

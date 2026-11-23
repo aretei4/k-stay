@@ -111,7 +111,13 @@ class BookingRepository @Inject constructor(
         rooms: List<Pair<Long, Long>>, // roomId to ratePerNight
         advance: PaymentEntity?,
     ): Long = database.withTransaction {
-        val existingGuest = guestDao.byMobile(guestMobile)
+        val existingGuest = when {
+            guestMobile.isNotBlank() -> guestDao.byMobile(guestMobile)
+            // An OTA booking can arrive without a number. Looking one up by a blank
+            // mobile would fold every such guest into the first of them, so instead
+            // keep the guest this booking already has and make a new one otherwise.
+            else -> booking.guestId.takeIf { it != 0L }?.let { guestDao.byId(it) }
+        }
         val guestId = when {
             existingGuest == null -> guestDao.insert(GuestEntity(name = guestName, mobile = guestMobile))
             existingGuest.name != guestName -> {

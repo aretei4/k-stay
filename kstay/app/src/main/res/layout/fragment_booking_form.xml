@@ -153,6 +153,7 @@
                         android:layout_height="wrap_content">
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/guestMobileBox"
                             style="@style/Widget.KStay.Input"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"

@@ -62,11 +62,19 @@ class BookingDetailFragment : Fragment() {
 
         viewModel.detail.collectWhileStarted(viewLifecycleOwner) { detail ->
             if (detail != null) render(detail)
+            updateActionBar()
         }
-        viewModel.access.collectWhileStarted(viewLifecycleOwner) { access ->
-            b.actionBar.isVisible = access != AppAccess.READ_ONLY &&
-                viewModel.detail.value?.item?.booking?.status.isActive()
-        }
+        viewModel.access.collectWhileStarted(viewLifecycleOwner) { updateActionBar() }
+    }
+
+    /**
+     * Both flows feed this: the licence state usually lands before the booking has
+     * loaded, and asking then would read a null status and leave the bar hidden.
+     */
+    private fun updateActionBar() {
+        val b = binding ?: return
+        b.actionBar.isVisible = viewModel.access.value != AppAccess.READ_ONLY &&
+            viewModel.detail.value?.item?.booking?.status.isActive()
     }
 
     private fun BookingStatus?.isActive() =
@@ -79,7 +87,11 @@ class BookingDetailFragment : Fragment() {
         b.statusBadge.bindStatusBadge(booking.status)
         b.sourceBadge.bindSourceBadge(detail.item.sourceName)
         b.guestName.text = detail.guest.name
-        b.guestMobile.text = detail.guest.mobile
+        // An OTA booking can have no number; nothing to show and nothing to call.
+        val mobile = detail.guest.mobile.takeIf { it.isNotBlank() }
+        b.guestMobile.text = mobile ?: getString(R.string.no_mobile_on_file)
+        b.callButton.isVisible = mobile != null
+        b.whatsappButton.isVisible = mobile != null
         b.otaRefLine.isVisible = booking.otaRef != null
         b.otaRefLine.text = "${detail.item.sourceName} · ${booking.otaRef.orEmpty()} · ${booking.bookingNo}"
 

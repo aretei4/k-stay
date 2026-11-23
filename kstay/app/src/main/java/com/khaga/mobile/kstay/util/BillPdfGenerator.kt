@@ -62,7 +62,7 @@ class BillPdfGenerator @Inject constructor(
             body,
         )
         y += 14f
-        canvas.drawText(detail.guest.mobile, left, y, small)
+        if (detail.guest.mobile.isNotBlank()) canvas.drawText(detail.guest.mobile, left, y, small)
         canvas.drawText(Dates.dayMonthYear(Dates.today()), right - 150f, y, small)
 
         y += 22f
