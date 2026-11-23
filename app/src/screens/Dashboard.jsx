@@ -20,7 +20,7 @@ export default function Dashboard() {
         right={<button className="iconbtn" onClick={() => nav('/bookings')}><IcSearch /></button>}
       />
 
-      <div className="scroll pad pad-b-nav">
+      <div className="scroll pad pad-b-nav pad-b-fab">
         <div className="tiles">
           <div className="tile"><div className="label">Arrivals</div><div className="value">{arrivals.length}</div></div>
           <div className="tile"><div className="label">Departures</div><div className="value">{departures.length}</div></div>

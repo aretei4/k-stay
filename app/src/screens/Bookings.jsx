@@ -69,7 +69,7 @@ export default function Bookings() {
         ))}
       </div>
 
-      <div className="scroll pad pad-b-nav">
+      <div className="scroll pad pad-b-nav pad-b-fab">
         {groups.length === 0 && <div className="empty">Nothing here yet</div>}
         {groups.map(([day, items]) => (
           <div key={day}>
