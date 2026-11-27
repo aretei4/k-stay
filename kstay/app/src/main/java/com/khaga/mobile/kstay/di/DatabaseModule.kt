@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.khaga.mobile.kstay.data.local.AppDatabase
 import com.khaga.mobile.kstay.data.local.dao.AppMetaDao
+import com.khaga.mobile.kstay.data.local.dao.BillDao
 import com.khaga.mobile.kstay.data.local.dao.BookingDao
 import com.khaga.mobile.kstay.data.local.dao.BookingRoomDao
 import com.khaga.mobile.kstay.data.local.dao.BookingSourceDao
@@ -11,6 +12,7 @@ import com.khaga.mobile.kstay.data.local.dao.ChargeDao
 import com.khaga.mobile.kstay.data.local.dao.GuestDao
 import com.khaga.mobile.kstay.data.local.dao.HotelDao
 import com.khaga.mobile.kstay.data.local.dao.PaymentDao
+import com.khaga.mobile.kstay.data.local.dao.PrintLogDao
 import com.khaga.mobile.kstay.data.local.dao.RoomDao
 import com.khaga.mobile.kstay.data.local.dao.UserDao
 import com.khaga.mobile.kstay.data.local.migration.ALL
@@ -43,4 +45,6 @@ object DatabaseModule {
     @Provides fun chargeDao(db: AppDatabase): ChargeDao = db.chargeDao()
     @Provides fun paymentDao(db: AppDatabase): PaymentDao = db.paymentDao()
     @Provides fun appMetaDao(db: AppDatabase): AppMetaDao = db.appMetaDao()
+    @Provides fun billDao(db: AppDatabase): BillDao = db.billDao()
+    @Provides fun printLogDao(db: AppDatabase): PrintLogDao = db.printLogDao()
 }

@@ -1,0 +1,66 @@
+server:
+  port: 8080
+
+  # Behind nginx:
+  #
+  #   location /api/ { proxy_pass http://host.docker.internal:8080/api/; }
+  #
+  # That proxy_pass ends in /api/, so nginx forwards the prefix rather than
+  # stripping it: /api/v1/license arrives here as /api/v1/license. The context
+  # path puts the application where those requests land.
+  #
+  # For a deployment with no proxy in front, or one where you change the
+  # proxy_pass to end in / so nginx strips the prefix, set SERVER_CONTEXT_PATH
+  # to "/" to mount at the root. An empty value does the same.
+  #
+  # Set it as a real environment variable rather than in .env: entries there
+  # with no value are skipped on purpose, so that a blank line cannot silently
+  # switch the database to in-memory.
+  servlet:
+    context-path: ${SERVER_CONTEXT_PATH:/api}
+
+  # nginx sends X-Forwarded-For and X-Forwarded-Proto. Without this the service
+  # believes every request arrived over plain http from the proxy's own address,
+  # which would put http:// into any absolute URL it generates and make the
+  # licence log record the proxy instead of the hotel.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: hotelbook-backend
+
+  # PostgreSQL in deployment; H2 in file mode is the fallback so the service
+  # still starts with no infrastructure (and the tests override it with H2 mem).
+  #
+  # The password is never written here. Supply it in the environment:
+  #   DB_PASSWORD=...  (and DB_URL / DB_USER to point somewhere else)
+  # An unset DB_PASSWORD fails the connection rather than silently trying blank.
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/hotelbook;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+
+  sql:
+    init:
+      mode: always
+
+  servlet:
+    multipart:
+      # A hotel database with ID photos; the phone keeps only the newest few.
+      max-file-size: 200MB
+      max-request-size: 210MB
+
+backup:
+  # Where the encrypted zips land. One directory per hotel.
+  storage-dir: ${BACKUP_STORAGE_DIR:./data/backups}
+  # Newest N kept per hotel; older ones are deleted on upload.
+  keep-per-hotel: ${BACKUP_KEEP_PER_HOTEL:7}
+
+admin:
+  # Guards /api/v1/admin/**. Comes from the environment or .env; unset means the
+  # service cannot be administered at all, rather than being wide open.
+  api-key: ${ADMIN_API_KEY:}
+
+logging:
+  level:
+    com.khaga.hotelbook: INFO

@@ -29,6 +29,8 @@
     <string name="address">Address</string>
     <string name="front_desk_phone">Front desk phone</string>
     <string name="gstin_optional">GSTIN (optional)</string>
+    <string name="licence_id">Licence ID</string>
+    <string name="licence_id_hint">Given to you with your subscription. Leave it empty and this app never contacts the licence server.</string>
     <string name="standard_times">Standard times</string>
     <string name="check_in">Check-in</string>
     <string name="check_out">Check-out</string>
@@ -161,6 +163,15 @@
     <string name="take_photo">Take photo</string>
     <string name="no_camera_app">No camera app on this phone</string>
     <string name="scanner_unavailable">Scanner not available — using the camera</string>
+    <string name="backup_destination">Backups go to</string>
+    <string name="backup_to_drive">Google Drive</string>
+    <string name="backup_to_server">Own server</string>
+    <string name="server_settings">Server settings</string>
+    <string name="server_url">Server address</string>
+    <string name="server_key">Hotel key</string>
+    <string name="server_key_note">The address and key come from whoever runs the server. The key is stored encrypted on this phone and never goes into a backup.</string>
+    <string name="server_not_set">Own server is not set up yet</string>
+    <string name="server_saved">Server settings saved</string>
     <string name="photo_not_saved">The camera did not return a photo</string>
 
     <!-- check-out -->
@@ -204,7 +215,7 @@
     <string name="hotel_profile">Hotel profile</string>
     <string name="users_and_pin">Users &amp; PIN</string>
     <string name="sources_and_commission">Booking sources &amp; commission</string>
-    <string name="backup_and_restore">Google Drive backup</string>
+    <string name="backup_and_restore">Backup &amp; restore</string>
     <string name="about">About</string>
     <string name="save">Save</string>
     <string name="done">Done</string>
@@ -255,4 +266,60 @@
     <string name="whatsapp_message">Hello %1$s, your stay %2$s in room %3$s is confirmed. See you soon.</string>
     <string name="bill_stay_line">Room %1$s · %2$s to %3$s · %4$d night(s)</string>
     <string name="about_line">K-Stay %1$s · offline hotel booking manager</string>
+
+    <!-- ==================== bill printing ==================== -->
+    <string name="printer">Printer</string>
+    <string name="printer_settings">Printer settings</string>
+    <string name="printer_sub">Bluetooth, Wi-Fi or a normal printer</string>
+    <string name="print">Print</string>
+    <string name="print_bill">Print bill</string>
+    <string name="print_receipt">Print receipt</string>
+    <string name="choose_printer">Choose printer</string>
+    <string name="test_print">Test print</string>
+    <string name="printer_type">Printer type</string>
+    <string name="printer_type_bluetooth">Bluetooth receipt printer</string>
+    <string name="printer_type_network">Wi-Fi receipt printer</string>
+    <string name="printer_type_android">Normal printer (Android)</string>
+    <string name="bluetooth_device">Bluetooth printer</string>
+    <string name="bluetooth_pick">Tap to pick a paired printer</string>
+    <string name="bluetooth_none_paired">No paired printers. Pair it in Bluetooth settings first.</string>
+    <string name="usb_device">USB printer</string>
+    <string name="usb_pick">Tap to pick a printer plugged in over OTG</string>
+    <string name="usb_none_attached">No printer found. Connect it with an OTG cable and make sure it is switched on.</string>
+    <string name="usb_no_host">This phone cannot host USB devices, so a USB printer will not work on it.</string>
+    <string name="ok">OK</string>
+    <string name="ip_address">IP address</string>
+    <string name="port">Port</string>
+    <string name="paper_width">Paper width</string>
+    <string name="pdf_paper_size">PDF paper size</string>
+    <string name="copies">Copies</string>
+    <string name="print_gstin">Print GSTIN on the bill</string>
+    <string name="mask_mobile">Mask the guest mobile number</string>
+    <string name="currency_symbol">Currency symbol</string>
+    <string name="code_page">Code page</string>
+    <string name="code_page_default">Printer default</string>
+    <string name="footer_text">Footer text</string>
+    <string name="cut_paper">Cut paper after printing</string>
+    <string name="gst_rate">GST rate (%)</string>
+    <string name="printer_saved">Printer settings saved</string>
+    <string name="printing">Printing…</string>
+    <string name="printed">Sent to the printer</string>
+    <string name="print_history">Printed %1$d time(s) · last %2$s</string>
+    <string name="duplicate">DUPLICATE</string>
+    <string name="bill_no_line">Bill %1$s · %2$s</string>
+
+    <!-- failures (section 9) -->
+    <string name="print_err_not_configured">No printer set up yet.</string>
+    <string name="print_err_permission">Allow Nearby devices to print on your Bluetooth printer.</string>
+    <string name="print_err_usb_permission">Allow K-Stay to use the USB printer when the phone asks.</string>
+    <string name="print_err_bluetooth_off">Turn on Bluetooth to print.</string>
+    <string name="print_err_device_not_found">Printer not found. Pair it in Bluetooth settings.</string>
+    <string name="print_err_usb_not_found">USB printer not connected. Plug it back in with the OTG cable.</string>
+    <string name="print_err_timeout">Could not reach the printer. Check it is on and nearby.</string>
+    <string name="print_err_usb">Lost the USB printer. Check the cable and that it is switched on.</string>
+    <string name="print_err_network">Printer not reachable at %1$s. Check it is on the same Wi-Fi.</string>
+    <string name="print_err_printer">Printer reported an error. Check paper and cover.</string>
+    <string name="print_err_cancelled">Printing was cancelled.</string>
+    <string name="open_settings">Settings</string>
+    <string name="retry">Retry</string>
 </resources>

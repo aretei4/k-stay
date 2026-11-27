@@ -16,7 +16,6 @@ import com.khaga.mobile.kstay.data.backup.BackupRepository
 import com.khaga.mobile.kstay.data.backup.BackupResult
 import com.khaga.mobile.kstay.data.license.AppAccess
 import com.khaga.mobile.kstay.data.license.LicenseRepository
-import com.khaga.mobile.kstay.data.local.entity.HotelEntity
 import com.khaga.mobile.kstay.databinding.FragmentAppDisabledBinding
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
 import com.khaga.mobile.kstay.ui.common.snack
@@ -94,7 +93,7 @@ class AppDisabledViewModel @Inject constructor(
 
     fun checkAgain() {
         viewModelScope.launch {
-            val status = licenseRepository.refresh(HotelEntity.HOTEL_ID.toString())
+            val status = licenseRepository.refresh()
             if (status.access == AppAccess.DISABLED) {
                 _events.emit(DisabledEvent.Message("Still disabled — contact support"))
             } else {

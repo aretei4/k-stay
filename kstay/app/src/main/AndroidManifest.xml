@@ -6,7 +6,30 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!--
+      Bill printing (PR-3). Only paired devices are listed, which needs
+      BLUETOOTH_CONNECT alone: no BLUETOOTH_SCAN, and therefore no location
+      permission. Android 11 and lower use the old install-time pair instead.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- A hotel without a Bluetooth printer still runs the app. -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!--
+      USB host, for a receipt printer on an OTG cable. Not required: most phones
+      that run this app will never have one plugged in, and marking it required
+      would hide the app from every device without OTG support.
+    -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!--
+      The ML Kit document scanner activity is portrait-locked, which otherwise
+      makes Play treat portrait as a hardware requirement and hides the app from
+      landscape-only devices. Nothing of ours fixes an orientation.
+    -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <!-- Lets the app open WhatsApp / the dialer from a booking. -->
     <queries>

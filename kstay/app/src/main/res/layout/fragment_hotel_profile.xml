@@ -87,6 +87,36 @@
                         android:inputType="textCapCharacters" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!--
+                  Only shown when this build has a licence server. With no
+                  server there is nothing for the id to mean, and an unexplained
+                  box on the hotel's own details would just invite guesses.
+                -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/licenceIdField"
+                    style="@style/Widget.KStay.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/licence_id"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/licenceId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/licenceIdHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/licence_id_hint"
+                    android:textAppearance="@style/Text.Caption"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

@@ -1,0 +1,10 @@
+# Shell scripts and the systemd unit must keep Unix line endings wherever they
+# are checked out. A CRLF shebang makes Linux look for an interpreter called
+# "bash", and the error — "bad interpreter: No such file or directory" —
+# names a file that plainly exists, which is a miserable thing to debug.
+*.sh text eol=lf
+*.service text eol=lf
+
+# Windows batch files are the opposite case.
+*.cmd text eol=crlf
+*.bat text eol=crlf

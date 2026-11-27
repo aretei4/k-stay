@@ -13,7 +13,6 @@ import androidx.navigation.navOptions
 import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.license.AppAccess
 import com.khaga.mobile.kstay.data.license.LicenseRepository
-import com.khaga.mobile.kstay.data.local.entity.HotelEntity
 import com.khaga.mobile.kstay.data.repository.SetupRepository
 import com.khaga.mobile.kstay.databinding.FragmentSplashBinding
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
@@ -79,7 +78,7 @@ class SplashViewModel @Inject constructor(
             setupRepository.seedSourcesIfEmpty()
             licenseRepository.loadCached()
 
-            val access = licenseRepository.refresh(HotelEntity.HOTEL_ID.toString()).access
+            val access = licenseRepository.refresh().access
             val setupDone = setupRepository.isSetupDone()
 
             _destination.emit(

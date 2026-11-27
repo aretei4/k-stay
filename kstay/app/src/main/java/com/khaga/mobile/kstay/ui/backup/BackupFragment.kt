@@ -16,11 +16,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.khaga.mobile.kstay.R
+import com.khaga.mobile.kstay.data.backup.BackupDestination
 import com.khaga.mobile.kstay.data.backup.BackupFile
 import com.khaga.mobile.kstay.data.backup.BackupRepository
 import com.khaga.mobile.kstay.data.backup.BackupResult
+import com.khaga.mobile.kstay.data.backup.BackupSettings
 import com.khaga.mobile.kstay.data.backup.BackupWorker
 import com.khaga.mobile.kstay.data.backup.RestoreResult
+import com.khaga.mobile.kstay.databinding.DialogBackupServerBinding
 import com.khaga.mobile.kstay.databinding.DialogPinBinding
 import com.khaga.mobile.kstay.databinding.FragmentBackupBinding
 import com.khaga.mobile.kstay.ui.common.TwoLineAdapter
@@ -36,7 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** FR-13 — Google Drive backup and restore. */
+/** FR-13 — backup and restore, to Google Drive or the hotel's own server. */
 @AndroidEntryPoint
 class BackupFragment : Fragment() {
 
@@ -65,6 +68,10 @@ class BackupFragment : Fragment() {
         b.backupList.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(requireContext())
         b.backupList.adapter = adapter
 
+        b.destinationDrive.setOnClickListener { viewModel.setDestination(BackupDestination.DRIVE) }
+        b.destinationServer.setOnClickListener { viewModel.setDestination(BackupDestination.SERVER) }
+        b.configureServer.setOnClickListener { editServer() }
+
         b.backupNow.setOnClickListener { viewModel.backupNow() }
         b.exportFile.setOnClickListener { viewModel.exportToFile() }
         b.autoBackupSwitch.setOnCheckedChangeListener { _, checked ->
@@ -73,7 +80,14 @@ class BackupFragment : Fragment() {
         }
 
         viewModel.state.collectWhileStarted(viewLifecycleOwner) { state ->
-            b.accountLine.text = state.account.ifEmpty { getString(R.string.connect_drive) }
+            val onServer = state.destination == BackupDestination.SERVER
+            // Set, never toggled: a listener here would fight the state it renders.
+            b.destinationDrive.isChecked = !onServer
+            b.destinationServer.isChecked = onServer
+            b.configureServer.isVisible = onServer
+
+            val empty = if (onServer) R.string.server_not_set else R.string.connect_drive
+            b.accountLine.text = state.account.ifEmpty { getString(empty) }
             b.lastBackupLine.text = state.lastBackup
             b.autoBackupSwitch.isChecked = state.autoBackup
             adapter.submitList(state.backups)
@@ -102,6 +116,28 @@ class BackupFragment : Fragment() {
         viewModel.refresh()
     }
 
+    /**
+     * The address and key for the hotel's own server. Both are held in
+     * EncryptedSharedPreferences, so neither ends up inside a backup.
+     */
+    private fun editServer() {
+        val dialogBinding = DialogBackupServerBinding.inflate(layoutInflater)
+        dialogBinding.serverUrl.setText(viewModel.serverUrl())
+        dialogBinding.serverKey.setText(viewModel.serverKey())
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.server_settings)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                viewModel.saveServer(
+                    dialogBinding.serverUrl.text.toString(),
+                    dialogBinding.serverKey.text.toString(),
+                )
+            }
+            .show()
+    }
+
     /** Restoring replaces everything on the phone, so it asks for the owner PIN. */
     private fun confirmRestore(file: BackupFile) {
         val dialogBinding = DialogPinBinding.inflate(layoutInflater)
@@ -128,6 +164,7 @@ class BackupFragment : Fragment() {
 }
 
 data class BackupScreenState(
+    val destination: BackupDestination = BackupDestination.DRIVE,
     val account: String = "",
     val lastBackup: String = "",
     val autoBackup: Boolean = true,
@@ -144,6 +181,7 @@ sealed interface BackupEvent {
 @HiltViewModel
 class BackupViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
+    private val backupSettings: BackupSettings,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupScreenState())
@@ -156,12 +194,32 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             val last = backupRepository.lastBackupAt()
             _state.value = _state.value.copy(
+                destination = backupSettings.destination.value,
                 account = backupRepository.accountName().orEmpty(),
                 lastBackup = last?.let { "Last backup ${Dates.timestamp(it)}" } ?: "Not backed up yet",
                 autoBackup = backupRepository.isAutoBackupOn(),
                 backups = backupRepository.listBackups(),
             )
         }
+    }
+
+    fun serverUrl(): String = backupSettings.serverUrl
+
+    fun serverKey(): String = backupSettings.apiKey
+
+    fun setDestination(value: BackupDestination) {
+        backupSettings.setDestination(value)
+        refresh()
+    }
+
+    fun saveServer(url: String, key: String) {
+        backupSettings.serverUrl = url
+        backupSettings.apiKey = key
+        if (backupSettings.serverConfigured) {
+            backupSettings.setDestination(BackupDestination.SERVER)
+        }
+        viewModelScope.launch { _events.emit(BackupEvent.Message("Server settings saved")) }
+        refresh()
     }
 
     fun setAutoBackup(on: Boolean) {
@@ -177,7 +235,15 @@ class BackupViewModel @Inject constructor(
                     refresh()
                 }
                 is BackupResult.NeedsConsent -> _events.emit(BackupEvent.Consent(result.pendingIntent))
-                BackupResult.NotSignedIn -> _events.emit(BackupEvent.Message("Connect a Google account first"))
+                BackupResult.NotSignedIn -> _events.emit(
+                    BackupEvent.Message(
+                        if (backupSettings.destination.value == BackupDestination.SERVER) {
+                            "Set the server address and key first"
+                        } else {
+                            "Connect a Google account first"
+                        },
+                    ),
+                )
                 is BackupResult.Failed -> _events.emit(BackupEvent.Message(result.message))
             }
             _state.value = _state.value.copy(busy = false)

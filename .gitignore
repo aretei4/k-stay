@@ -32,3 +32,9 @@ captures/
 *.keystore
 *.jks
 .externalNativeBuild/
+
+# spring boot backend
+backend/target/
+# the H2 file holds every hotel's api key, and backups are not source
+backend/data/
+*.env

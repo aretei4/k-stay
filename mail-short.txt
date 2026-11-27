@@ -1,0 +1,15 @@
+Subject: A simple booking app for your hotel – K-Stay
+
+Hi [Owner name],
+
+I'm Subash from Bhubaneswar. I've built K-Stay, an Android app that replaces the booking register for small hotels (up to 20 rooms).
+
+It keeps direct and travel-site bookings in one place, shows free rooms at a glance, handles check-in and check-out with a PDF bill, and works even without internet.
+
+It takes about 10 minutes to set up. Would you like to try it?
+
+[Play Store link]
+
+Regards,
+Subash Rout
+subash.rout@outlook.com | [Phone]

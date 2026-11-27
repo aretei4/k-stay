@@ -1,0 +1,7 @@
+D:\work\project\qualyc\unix
+lsof -i :8080
+ssh -i tomcat ubuntu@direco.co.in
+scp -i tomcat "D:\project\voter\workspace\backend\target\pluse-1.0.0.jar" ubuntu@direco.co.in:/home/ubuntu/kpulse/backend/app.jar
+scp -i tomcat -r "D:\project\Hotelbook\backend\deploy" ubuntu@direco.co.in:/home/ubuntu/hotel/backend
+
+D:\project\Hotelbook\backend\deploy

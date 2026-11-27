@@ -126,6 +126,11 @@
         android:label="@string/sources_and_commission" />
 
     <fragment
+        android:id="@+id/printerFragment"
+        android:name="com.khaga.mobile.kstay.ui.settings.PrinterFragment"
+        android:label="@string/printer" />
+
+    <fragment
         android:id="@+id/backupFragment"
         android:name="com.khaga.mobile.kstay.ui.backup.BackupFragment"
         android:label="@string/backup_and_restore" />

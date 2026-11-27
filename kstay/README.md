@@ -42,10 +42,72 @@ emulator — the migration test opens a real on-disk database.
 | FR-13 | Google Drive backup and restore, daily WorkManager job | `data/backup` |
 | FR-14 | Settings hub | `ui/settings` |
 
-The remote-disable hook (NFR-10) ships as `LicenseChecker` with
-`NoOpLicenseChecker` bound in Hilt; `MainActivity` observes `LicenseRepository.access`
-and sends DISABLED to the app-disabled screen, while READ_ONLY hides every add and
-edit control but leaves backup and export working.
+## Licensing (NFR-10)
+
+`MainActivity` observes `LicenseRepository.access`: DISABLED clears the back stack
+to the app-disabled screen, READ_ONLY hides every add and edit control but leaves
+backup and export working.
+
+Where the answer comes from is one Hilt binding in `ServiceModule`. With
+`LICENSE_URL` blank — the default — `NoOpLicenseChecker` is used: always ACTIVE,
+no network call, which is how the app has shipped so far. Set the field and
+`ApiLicenseChecker` takes over:
+
+```kotlin
+release { buildConfigField("String", "LICENSE_URL", "\"https://…/v1/license\"") }
+```
+
+The server contract is one GET:
+
+```
+GET <LICENSE_URL>?hotelId=<id>&deviceId=<uuid>&app=<versionCode>
+200 application/json
+{ "access": "ACTIVE" | "READ_ONLY" | "DISABLED",
+  "message": "Renew by 30 Nov",   // optional, shown on the disabled screen
+  "validUntil": 1767139200000     // optional, epoch millis
+}
+```
+
+`deviceId` is a UUID minted on first run and kept in `app_meta`. A static JSON
+file per hotel on any HTTPS host is enough to start with; no application server
+is required.
+
+Anything that is not a clear answer — transport failure, non-2xx, a body that
+will not parse, an `access` this build does not know — raises, and the repository
+keeps the last cached status. So a hotel is never locked out by a server outage,
+and a lapsed licence cannot be restored by making the server fail. The cached row
+is HMAC-signed with a key in `EncryptedSharedPreferences`, so editing the database
+on a rooted phone does not re-enable the app.
+
+Two things to decide before relying on it:
+
+- `LicenseRepository.gracePeriodDays` is 0, so enforcement does not bite: an app
+  kept offline runs forever on its cached ACTIVE. Setting it to, say, 14 drops an
+  app that has not checked in for two weeks to READ_ONLY — at the cost of
+  restricting a hotel whose connection is genuinely dead.
+- `validUntil` is carried but not acted on; expiry is the server's decision.
+- Transport security is HTTPS with the platform's certificate validation. That
+  stops eavesdropping, not an owner who redirects the host. Signing the payload
+  and verifying it against a pinned public key is the next step up, and
+  `ApiLicenseChecker.readStatus` is where it goes.
+
+## Backups (FR-13)
+
+Two destinations, chosen by the owner on the backup screen:
+
+- **Google Drive** `appDataFolder` — the default, and what a hotel with no server
+  of its own uses.
+- **Own server** — the endpoints `hotelbook-backend` serves. The address and the
+  hotel's key are entered once and kept in `EncryptedSharedPreferences`, never in
+  the database, since a key inside the backup it authorises would be circular.
+
+`RoutingBackupDataSource` is what Hilt binds, so `BackupRepository`, the worker
+and the screen never learn there is a choice. A server that is only half
+configured falls back to Drive rather than failing: a half-typed address should
+not cost a hotel its nightly backup.
+
+Either way the zip is AES-GCM encrypted on the phone before it leaves, so
+neither Google nor your own server holds anything readable.
 
 ## Data
 

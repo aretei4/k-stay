@@ -15,6 +15,9 @@ import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.backup.BackupRepository
 import com.khaga.mobile.kstay.data.license.AppAccess
 import com.khaga.mobile.kstay.data.license.LicenseRepository
+import com.khaga.mobile.kstay.data.print.PrintRepository
+import com.khaga.mobile.kstay.data.print.PrinterSettings
+import com.khaga.mobile.kstay.data.print.PrinterType
 import com.khaga.mobile.kstay.data.local.entity.RoomEntity
 import com.khaga.mobile.kstay.data.repository.AuthRepository
 import com.khaga.mobile.kstay.data.repository.SetupRepository
@@ -25,7 +28,10 @@ import com.khaga.mobile.kstay.util.Dates
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -63,11 +69,18 @@ class SettingsFragment : Fragment() {
             b.backupStatus.setTextColor(
                 requireContext().getColor(if (state.backupStale) R.color.red else R.color.muted),
             )
-            renderRows(state)
+            renderRows(state, viewModel.printerLine.value)
+        }
+
+        // The rest of this screen is loaded once, but the printer can be changed
+        // and come straight back here, so that row follows its settings instead
+        // of showing the previous printer until the app restarts.
+        viewModel.printerLine.collectWhileStarted(viewLifecycleOwner) { line ->
+            renderRows(viewModel.state.value, line)
         }
     }
 
-    private fun renderRows(state: SettingsState) {
+    private fun renderRows(state: SettingsState, printerLine: String) {
         val b = binding ?: return
         b.settingRows.removeAllViews()
 
@@ -84,6 +97,7 @@ class SettingsFragment : Fragment() {
         row(R.string.users_and_pin, state.ownerName, R.id.usersFragment)
         row(R.string.sources_and_commission, state.sourceNames, R.id.sourcesFragment)
         row(R.string.reports, getString(R.string.revenue_by_source), R.id.reportsFragment, ownerOnly = false)
+        row(R.string.printer, printerLine, R.id.printerFragment)
         row(R.string.backup_and_restore, state.accountLine, R.id.backupFragment)
     }
 
@@ -109,6 +123,7 @@ data class SettingsState(
 class SettingsViewModel @Inject constructor(
     private val setupRepository: SetupRepository,
     private val backupRepository: BackupRepository,
+    private val printRepository: PrintRepository,
     private val authRepository: AuthRepository,
     licenseRepository: LicenseRepository,
 ) : ViewModel() {
@@ -135,6 +150,31 @@ class SettingsViewModel @Inject constructor(
                 backupStale = backupRepository.isStale(),
                 isOwner = authRepository.isOwner,
             )
+        }
+    }
+
+    /** Follows the stored printer settings, so the row is never a version behind. */
+    val printerLine: StateFlow<String> = printRepository.settings
+        .map { describe(it) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            describe(printRepository.settings.value),
+        )
+
+    /** "58 mm Bluetooth - Thermal 58" or, before setup, what is still missing. */
+    private fun describe(settings: PrinterSettings): String {
+        return when {
+            !settings.configured -> "Not set up"
+            settings.type == PrinterType.BLUETOOTH ->
+                settings.paperWidth.label + " Bluetooth · " +
+                    settings.bluetoothName.ifBlank { settings.bluetoothAddress }
+            settings.type == PrinterType.NETWORK ->
+                settings.paperWidth.label + " Wi-Fi · " + settings.ip + ":" + settings.port
+            settings.type == PrinterType.USB ->
+                settings.paperWidth.label + " USB · " +
+                    settings.usbName.ifBlank { "printer" }
+            else -> "Android printer · " + settings.pdfPaperSize.label
         }
     }
 

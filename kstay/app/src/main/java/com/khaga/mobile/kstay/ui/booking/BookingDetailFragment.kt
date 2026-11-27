@@ -1,5 +1,7 @@
 package com.khaga.mobile.kstay.ui.booking
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +20,7 @@ import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.license.AppAccess
 import com.khaga.mobile.kstay.data.license.LicenseRepository
 import com.khaga.mobile.kstay.data.local.entity.BookingStatus
+import com.khaga.mobile.kstay.data.print.PrintRepository
 import com.khaga.mobile.kstay.data.remote.NotificationSender
 import com.khaga.mobile.kstay.data.repository.BookingRepository
 import com.khaga.mobile.kstay.data.repository.SetupRepository
@@ -30,10 +33,16 @@ import com.khaga.mobile.kstay.ui.common.addKeyValue
 import com.khaga.mobile.kstay.ui.common.bindSourceBadge
 import com.khaga.mobile.kstay.ui.common.bindStatusBadge
 import com.khaga.mobile.kstay.ui.common.collectWhileStarted
+import com.khaga.mobile.kstay.ui.common.message
+import com.khaga.mobile.kstay.ui.common.snack
+import com.khaga.mobile.kstay.domain.print.PrintResult
 import com.khaga.mobile.kstay.util.Dates
 import com.khaga.mobile.kstay.util.Money
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -65,6 +74,7 @@ class BookingDetailFragment : Fragment() {
             updateActionBar()
         }
         viewModel.access.collectWhileStarted(viewLifecycleOwner) { updateActionBar() }
+        viewModel.printEvents.collectWhileStarted(viewLifecycleOwner) { view.snack(it) }
     }
 
     /**
@@ -154,6 +164,16 @@ class BookingDetailFragment : Fragment() {
             findNavController().navigate(R.id.billFragment, bundleOf("bookingId" to booking.id))
         }
 
+        // PR-2 - the final bill once the guest has left, an advance receipt
+        // while they are still staying and have paid something.
+        b.printBill.isVisible = booking.status == BookingStatus.CHECKED_OUT
+        b.printBill.setOnClickListener { viewModel.printBill(booking.id, requireActivity()) }
+
+        b.printReceipt.isVisible = booking.status != BookingStatus.CHECKED_OUT && detail.paid > 0
+        b.printReceipt.setOnClickListener {
+            viewModel.printAdvanceReceipt(booking.id, requireActivity())
+        }
+
         // actions
         val canCheckIn = booking.status == BookingStatus.CONFIRMED && booking.checkInDate <= Dates.today()
         val canCheckOut = booking.status == BookingStatus.CHECKED_IN
@@ -205,11 +225,38 @@ class BookingDetailViewModel @Inject constructor(
     private val bookingRepository: BookingRepository,
     private val setupRepository: SetupRepository,
     private val cancelBooking: CancelBooking,
+    private val printRepository: PrintRepository,
+    @ApplicationContext private val context: Context,
     licenseRepository: LicenseRepository,
 ) : ViewModel() {
 
     private val _detail = MutableStateFlow<BookingDetail?>(null)
     val detail: StateFlow<BookingDetail?> = _detail
+
+    private val _printEvents = MutableSharedFlow<String>()
+
+    /** A message for the snackbar: what printed, or why it did not. */
+    val printEvents: SharedFlow<String> = _printEvents
+
+    fun printBill(bookingId: Long, activity: Activity) {
+        report { printRepository.printBill(bookingId, activity) }
+    }
+
+    fun printAdvanceReceipt(bookingId: Long, activity: Activity) {
+        report { printRepository.printAdvanceReceipt(bookingId, activity) }
+    }
+
+    private fun report(block: suspend () -> PrintResult) {
+        viewModelScope.launch {
+            _printEvents.emit(
+                when (val result = block()) {
+                    is PrintResult.Success -> context.getString(R.string.printed)
+                    is PrintResult.Failed ->
+                        result.reason.message(context, printRepository.settings.value)
+                },
+            )
+        }
+    }
 
     val access: StateFlow<AppAccess> = licenseRepository.access
 

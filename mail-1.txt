@@ -1,0 +1,23 @@
+Subject: Still managing bookings in a register and three OTA apps?
+
+Namaste [Owner name],
+
+Running a small hotel means juggling walk-ins, phone bookings and bookings from MakeMyTrip, Agoda and other travel sites, usually across a paper register, WhatsApp and several extranet apps. One missed entry and a room gets booked twice.
+
+I built K-Stay to fix exactly that. It's a simple Android app for hotels, lodges and guest houses with up to 20 rooms:
+
+• Every booking in one place – direct and travel-site
+• Today's arrivals, departures and free rooms at a glance
+• Free-room check that stops double bookings
+• Check-in with guest ID and photo, check-out with a PDF bill on WhatsApp
+• Works fully offline, protected with a PIN, backed up daily to your own Google Drive
+
+Your guest data stays on your phone. We never see it.
+
+Could I show you K-Stay in a 10-minute call or a quick visit this week? I'll set it up with your rooms so you can try it at the front desk straight away.
+
+Warm regards,
+Subash Rout
+K-Stay | Bhubaneswar
+subash.rout@outlook.com | [Phone]
+[Play Store link]

@@ -7,25 +7,58 @@ plugins {
 
 android {
     namespace = "com.khaga.mobile.kstay"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.khaga.mobile.kstay"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 3
+        versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The licence endpoint (NFR-10). Blank means no check at all: the app stays
+        // ACTIVE and never calls out, which is how it has shipped so far. Override
+        // it per build type when a server exists, e.g.
+        //   release { buildConfigField("String", "LICENSE_URL", "\"https://…/api/v1/license\"") }
+        buildConfigField("String", "LICENSE_URL", "\"\"")
     }
 
     buildTypes {
         debug {
             isMinifyEnabled = false
+
+            // Point a debug build at a licence server without editing this file:
+            //   gradle :app:assembleDebug -Pkstay.licenseUrl=http://10.0.2.2:8080/api/v1/license
+            // 10.0.2.2 is how an emulator reaches the host. Unset, debug builds
+            // behave exactly like release and never call out.
+            buildConfigField(
+                "String",
+                "LICENSE_URL",
+                "\"" + (project.findProperty("kstay.licenseUrl") ?: "") + "\"",
+            )
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+
+            // The deployed licence endpoint.
+            //
+            // https, deliberately. Plain http answers 301 to https, and OkHttp
+            // turns a redirected POST into a GET, so a backup upload would be
+            // silently dropped rather than failing loudly. Android blocks
+            // cleartext in a release build anyway: no network security config
+            // ships, so http would not leave the phone at all.
+            //
+            // Override for another deployment:
+            //   -Pkstay.licenseUrl=https://example.com/api/v1/license
+            buildConfigField(
+                "String",
+                "LICENSE_URL",
+                "\"" + (project.findProperty("kstay.licenseUrl")
+                    ?: "https://direco.co.in/api/v1/license") + "\"",
+            )
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -96,6 +129,7 @@ dependencies {
     implementation("org.json:json:20240303")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     testImplementation("com.google.truth:truth:1.4.4")
     testImplementation("org.robolectric:robolectric:4.12.2")

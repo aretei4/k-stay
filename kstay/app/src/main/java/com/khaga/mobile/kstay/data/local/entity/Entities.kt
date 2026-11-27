@@ -233,9 +233,17 @@ data class AppMetaEntity(
         const val KEY_LICENSE_CHECKED_AT = "license_checked_at"
         const val KEY_LICENSE_MESSAGE = "license_message"
         const val KEY_LICENSE_HMAC = "license_hmac"
+        /**
+         * The id this hotel is known by on the licence server, typed in by the
+         * owner from what the supplier issued. In app_meta rather than prefs so
+         * it survives into the backup: a hotel that replaces its phone and
+         * restores is still the same hotel and keeps its licence.
+         */
+        const val KEY_LICENSE_HOTEL_ID = "license_hotel_id"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_SETUP_DONE = "setup_done"
         const val KEY_BOOKING_SEQ = "booking_seq"
+        const val KEY_BILL_SEQ = "bill_seq"
         const val KEY_AUTO_BACKUP = "auto_backup"
         const val KEY_DRIVE_ACCOUNT = "drive_account"
     }

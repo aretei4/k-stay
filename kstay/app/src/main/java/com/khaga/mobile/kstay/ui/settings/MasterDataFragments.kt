@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.ViewModel
@@ -12,11 +13,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.khaga.mobile.kstay.BuildConfig
 import com.khaga.mobile.kstay.R
 import com.khaga.mobile.kstay.data.local.entity.BookingSourceEntity
 import com.khaga.mobile.kstay.data.local.entity.RoomEntity
 import com.khaga.mobile.kstay.data.local.entity.RoomType
 import com.khaga.mobile.kstay.data.local.entity.UserEntity
+import com.khaga.mobile.kstay.data.license.LicenseRepository
 import com.khaga.mobile.kstay.data.repository.SetupRepository
 import com.khaga.mobile.kstay.databinding.DialogAddRoomBinding
 import com.khaga.mobile.kstay.databinding.DialogAddUserBinding
@@ -55,6 +58,17 @@ class HotelProfileFragment : Fragment() {
         b.toolbar.title = getString(R.string.hotel_profile)
         b.toolbar.setNavigationOnClickListener { findNavController().popBackStack() }
 
+        // The licence id only means something when this build has a server to
+        // ask. Without one the app never calls out, so the field stays hidden.
+        val licensed = BuildConfig.LICENSE_URL.isNotBlank()
+        b.licenceIdField.isVisible = licensed
+        b.licenceIdHint.isVisible = licensed
+        if (licensed) {
+            viewModel.licenceId.collectWhileStarted(viewLifecycleOwner) { id ->
+                if (b.licenceId.text.isNullOrBlank()) b.licenceId.setValue(id.orEmpty())
+            }
+        }
+
         viewModel.hotel.collectWhileStarted(viewLifecycleOwner) { hotel ->
             hotel ?: return@collectWhileStarted
             if (b.hotelName.text.isNullOrBlank()) {
@@ -76,6 +90,7 @@ class HotelProfileFragment : Fragment() {
                 checkIn = b.checkInTime.text.toString(),
                 checkOut = b.checkOutTime.text.toString(),
             )
+            if (licensed) viewModel.saveLicenceId(b.licenceId.text.toString())
             findNavController().popBackStack()
         }
     }
@@ -322,6 +337,7 @@ class SourcesFragment : Fragment() {
 @HiltViewModel
 class MasterDataViewModel @Inject constructor(
     private val setupRepository: SetupRepository,
+    private val licenseRepository: LicenseRepository,
 ) : ViewModel() {
 
     val rooms: StateFlow<List<RoomEntity>> = setupRepository.observeRooms()
@@ -336,8 +352,23 @@ class MasterDataViewModel @Inject constructor(
     private val _hotel = MutableStateFlow<com.khaga.mobile.kstay.data.local.entity.HotelEntity?>(null)
     val hotel: StateFlow<com.khaga.mobile.kstay.data.local.entity.HotelEntity?> = _hotel
 
+    private val _licenceId = MutableStateFlow<String?>(null)
+
+    /** What this hotel is called on the licence server; null until entered. */
+    val licenceId: StateFlow<String?> = _licenceId
+
     init {
-        viewModelScope.launch { _hotel.value = setupRepository.hotel() }
+        viewModelScope.launch {
+            _hotel.value = setupRepository.hotel()
+            _licenceId.value = licenseRepository.hotelId()
+        }
+    }
+
+    fun saveLicenceId(value: String) {
+        viewModelScope.launch {
+            licenseRepository.setHotelId(value)
+            _licenceId.value = licenseRepository.hotelId()
+        }
     }
 
     fun saveHotel(name: String, address: String, phone: String, gstin: String, checkIn: String, checkOut: String) {

@@ -52,6 +52,27 @@
                     android:background="@color/line" />
 
                 <TextView
+                    android:id="@+id/duplicateBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@color/amber_bg"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:text="@string/duplicate"
+                    android:textColor="@color/amber"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/billNoLine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:textAppearance="@style/Text.Caption" />
+
+                <TextView
                     android:id="@+id/billTo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -70,6 +91,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/printHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textAppearance="@style/Text.Caption"
+                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </ScrollView>
@@ -81,20 +110,21 @@
         android:padding="14dp">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/savePdf"
+            android:id="@+id/shareBill"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="@string/bill_pdf" />
+            android:text="@string/share_bill" />
 
+        <!-- Long-press opens the printer chooser (PR-1). -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/shareBill"
+            android:id="@+id/printBill"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="@string/share_bill" />
+            android:text="@string/print" />
     </LinearLayout>
 </LinearLayout>

@@ -1,0 +1,49 @@
+[Unit]
+Description=K-Stay licence and backup service
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+
+# This line is the whole reason the service ever fails to find its settings.
+#
+# The application reads .env from its working directory. systemd otherwise
+# starts a unit in /, where there is no .env, and the failure is silent: the
+# admin key ends up unset so every /api/v1/admin/** request answers 401, and
+# DB_URL ends up unset so the database silently becomes an H2 file under /.
+WorkingDirectory=/home/ubuntu/hotelbook
+
+ExecStart=/usr/bin/java -jar /home/ubuntu/hotelbook/hotelbook-backend-1.0.0.jar
+
+# Left listening on every interface on purpose, with the security group as the
+# control. Binding to the Docker bridge would be stronger, but nginx runs on a
+# user-defined network (app-network), so its host-gateway is that network's
+# gateway rather than docker0's 172.17.0.1 — guess it wrong and nginx silently
+# cannot reach this service. If you want that hardening, find the real address
+# first:
+#
+#   docker network inspect app-network --format '{{(index .IPAM.Config 0).Gateway}}'
+#
+# then add: Environment=SERVER_ADDRESS=<that address>
+#
+# Either way, port 8080 must not be open to the internet in the security group.
+# It currently is, and the whole API answers on it unencrypted.
+
+# PostgreSQL rejects the legacy zone id some JVMs report for India.
+Environment=TZ=Asia/Kolkata
+
+Restart=on-failure
+RestartSec=5
+
+# The service writes only to its own directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/hotelbook
+
+[Install]
+WantedBy=multi-user.target

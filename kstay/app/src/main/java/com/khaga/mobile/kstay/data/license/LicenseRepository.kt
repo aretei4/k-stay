@@ -37,6 +37,26 @@ class LicenseRepository @Inject constructor(
     /** Grace period in days before an unchecked app drops to READ_ONLY. Off in v1. */
     var gracePeriodDays: Int = 0
 
+    /**
+     * What this hotel is called on the licence server.
+     *
+     * Null until the owner enters it. It is deliberately not derived from
+     * anything on the phone: [com.khaga.mobile.kstay.data.local.entity.HotelEntity.HOTEL_ID]
+     * is the constant 1 in every install ever shipped, so using it told the
+     * server nothing and made one licence cover every hotel at once.
+     */
+    suspend fun hotelId(): String? =
+        appMetaDao.get(AppMetaEntity.KEY_LICENSE_HOTEL_ID)?.takeIf { it.isNotBlank() }
+
+    suspend fun setHotelId(value: String) {
+        val trimmed = value.trim()
+        if (trimmed.isBlank()) {
+            appMetaDao.remove(AppMetaEntity.KEY_LICENSE_HOTEL_ID)
+        } else {
+            appMetaDao.put(AppMetaEntity(AppMetaEntity.KEY_LICENSE_HOTEL_ID, trimmed))
+        }
+    }
+
     suspend fun deviceId(): String {
         appMetaDao.get(AppMetaEntity.KEY_DEVICE_ID)?.let { return it }
         val fresh = UUID.randomUUID().toString()
@@ -56,8 +76,19 @@ class LicenseRepository @Inject constructor(
      * afterwards. A failure keeps the cached value, so losing the network never
      * locks a hotel out.
      */
-    suspend fun refresh(hotelId: String): LicenseStatus {
+    suspend fun refresh(): LicenseStatus {
         val cached = readCached()
+        val hotelId = hotelId()
+
+        if (hotelId == null) {
+            // No id, no call. Asking about a hotel this install cannot name
+            // would only ever earn a 404, and sending a made-up id would let one
+            // licence decide the fate of every install.
+            val status = cached ?: LicenseStatus(AppAccess.ACTIVE, null, null, 0L)
+            applyGracePeriod(status)
+            return status
+        }
+
         val fresh = runCatching { checker.fetchStatus(deviceId(), hotelId) }.getOrNull()
 
         if (fresh == null) {

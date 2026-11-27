@@ -9,7 +9,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.khaga.mobile.kstay.data.local.entity.HotelEntity
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -23,7 +22,7 @@ class LicenseWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        licenseRepository.refresh(HotelEntity.HOTEL_ID.toString())
+        licenseRepository.refresh()
         return Result.success()
     }
 
